@@ -1,0 +1,13 @@
+row,error,proba,y_true,pred,age,job,marital,education,balance,housing,loan,contact,month,day,campaign,pdays,previous,poutcome
+17873,FN (missed),0.006,1,0,46,housemaid,married,secondary,271,yes,no,cellular,jul,30,29,-1,0,unknown
+12652,FN (missed),0.017,1,0,44,blue-collar,married,secondary,1697,yes,no,unknown,jul,4,2,-1,0,unknown
+5283,FN (missed),0.018,1,0,30,blue-collar,married,secondary,278,yes,yes,unknown,may,23,1,-1,0,unknown
+8744,FN (missed),0.018,1,0,30,admin.,divorced,secondary,377,yes,no,unknown,jun,4,15,-1,0,unknown
+3840,FN (missed),0.02,1,0,24,blue-collar,married,primary,656,yes,no,unknown,may,16,1,-1,0,unknown
+1767,FN (missed),0.021,1,0,32,blue-collar,married,secondary,-1,yes,no,unknown,may,9,1,-1,0,unknown
+29182,FP (false alarm),0.96,0,1,40,management,married,tertiary,543,yes,no,cellular,feb,2,2,262,275,other
+43276,FP (false alarm),0.892,0,1,75,retired,married,primary,1765,no,no,telephone,mar,11,2,181,2,success
+45047,FP (false alarm),0.891,0,1,69,retired,divorced,secondary,4189,no,no,cellular,oct,18,4,96,2,success
+41851,FP (false alarm),0.882,0,1,72,retired,married,secondary,2850,no,no,cellular,oct,16,2,241,1,success
+41495,FP (false alarm),0.869,0,1,28,management,single,secondary,1633,no,no,cellular,sep,8,1,95,1,success
+40368,FP (false alarm),0.859,0,1,73,retired,married,tertiary,448,no,no,cellular,jun,22,1,90,1,success

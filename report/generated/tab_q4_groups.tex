@@ -1,0 +1,17 @@
+\begin{table}[H]
+\centering
+\small
+\caption{Permutation importance (drop in validation Macro-F1) of the three features about the previous campaign, shuffled one by one and all together (mean $\pm$ std over 10 shuffles).}
+\label{tab:q4groups}
+\begin{tabular}{l r r r r c}
+\toprule
+Model & poutcome & pdays & previous & Sum of single & Joint (3 shuffled together) \\
+\midrule
+Logistic Regression & +0.044 & -0.001 & 0.000 & 0.042 & 0.048 $\pm$ 0.003 \\
+Decision Tree & +0.039 & 0.000 & -0.001 & 0.037 & 0.048 $\pm$ 0.002 \\
+Random Forest & +0.029 & +0.027 & 0.000 & 0.057 & 0.073 $\pm$ 0.005 \\
+AdaBoost & +0.045 & +0.002 & -0.001 & 0.046 & 0.061 $\pm$ 0.004 \\
+Gradient Boosting & +0.032 & +0.011 & -0.001 & 0.042 & 0.053 $\pm$ 0.002 \\
+\bottomrule
+\end{tabular}
+\end{table}

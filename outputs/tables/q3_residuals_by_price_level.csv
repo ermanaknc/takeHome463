@@ -1,0 +1,11 @@
+model,grp,n,mean_residual,sd_residual,mean_abs_relative_error
+Ridge,1 (lowest),88,2718.577,12612.25,0.098
+Ridge,2,88,-924.45,9925.555,0.059
+Ridge,3,87,1647.207,14029.523,0.065
+Ridge,4,88,-1111.98,17333.264,0.07
+Ridge,5 (highest),88,2236.945,33654.52,0.077
+Random Forest,1 (lowest),88,-5206.567,12296.721,0.117
+Random Forest,2,88,-1661.156,12723.736,0.071
+Random Forest,3,87,2135.396,15735.15,0.074
+Random Forest,4,88,2990.564,20953.254,0.079
+Random Forest,5 (highest),88,9084.681,42368.316,0.098

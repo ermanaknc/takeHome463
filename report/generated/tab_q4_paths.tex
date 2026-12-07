@@ -1,0 +1,20 @@
+\begin{table}[H]
+\centering
+\scriptsize\setlength{\tabcolsep}{4pt}
+\caption{All decision paths of the depth-3 tree in Figure~\ref{fig:q4tree}, ordered by the share of \texttt{yes} clients in the leaf (training partition).}
+\label{tab:q4paths}
+\begin{tabular}{r l r r}
+\toprule
+Leaf & Decision path (one-hot columns: $>0.5$ = yes) & Train rows & Yes-rate \\
+\midrule
+1 & poutcome\_success $>$ 0.50 $\wedge$ housing\_no $>$ 0.50 $\wedge$ pdays $>$ 177.50 & 307 & 0.775 \\
+2 & poutcome\_success $>$ 0.50 $\wedge$ housing\_no $>$ 0.50 $\wedge$ pdays $\le$ 177.50 & 412 & 0.660 \\
+3 & poutcome\_success $>$ 0.50 $\wedge$ housing\_no $\le$ 0.50 $\wedge$ pdays $>$ 83.50 & 299 & 0.575 \\
+4 & poutcome\_success $\le$ 0.50 $\wedge$ contact\_unknown $\le$ 0.50 $\wedge$ age $>$ 60.50 & 706 & 0.377 \\
+5 & poutcome\_success $>$ 0.50 $\wedge$ housing\_no $\le$ 0.50 $\wedge$ pdays $\le$ 83.50 & 25 & 0.160 \\
+6 & poutcome\_success $\le$ 0.50 $\wedge$ contact\_unknown $\le$ 0.50 $\wedge$ age $\le$ 60.50 & 20{,}805 & 0.114 \\
+7 & poutcome\_success $\le$ 0.50 $\wedge$ contact\_unknown $>$ 0.50 $\wedge$ marital\_married $\le$ 0.50 & 3{,}499 & 0.055 \\
+8 & poutcome\_success $\le$ 0.50 $\wedge$ contact\_unknown $>$ 0.50 $\wedge$ marital\_married $>$ 0.50 & 5{,}594 & 0.032 \\
+\bottomrule
+\end{tabular}
+\end{table}

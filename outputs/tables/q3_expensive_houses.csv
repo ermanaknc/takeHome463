@@ -1,0 +1,5 @@
+,mean_residual_top10pct,max_prediction,max_training_price
+OLS,8514.0,557888.0,625000.0
+Ridge,10765.0,565038.0,625000.0
+Lasso,11003.0,553620.0,625000.0
+Random Forest,26257.0,461812.0,625000.0

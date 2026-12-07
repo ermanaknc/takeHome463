@@ -1,0 +1,9 @@
+path,train_rows,yes_rate
+poutcome_success > 0.50 AND housing_no > 0.50 AND pdays > 177.50,307,0.775
+poutcome_success > 0.50 AND housing_no > 0.50 AND pdays <= 177.50,412,0.66
+poutcome_success > 0.50 AND housing_no <= 0.50 AND pdays > 83.50,299,0.575
+poutcome_success <= 0.50 AND contact_unknown <= 0.50 AND age > 60.50,706,0.377
+poutcome_success > 0.50 AND housing_no <= 0.50 AND pdays <= 83.50,25,0.16
+poutcome_success <= 0.50 AND contact_unknown <= 0.50 AND age <= 60.50,20805,0.114
+poutcome_success <= 0.50 AND contact_unknown > 0.50 AND marital_married <= 0.50,3499,0.055
+poutcome_success <= 0.50 AND contact_unknown > 0.50 AND marital_married > 0.50,5594,0.032

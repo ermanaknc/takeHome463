@@ -1,0 +1,10 @@
+model,test_macro_f1,ci_low,ci_high,n_clients,n_resamples
+Logistic Regression,0.6815,0.6641,0.6985,6782,10000
+Naive Bayes,0.6414,0.6243,0.6581,6782,10000
+Decision Tree,0.6895,0.6728,0.7064,6782,10000
+Random Forest,0.6989,0.6822,0.7151,6782,10000
+Gradient Boosting,0.7036,0.6867,0.7199,6782,10000
+k-NN,0.6625,0.6458,0.6789,6782,10000
+AdaBoost,0.6804,0.6626,0.6976,6782,10000
+Dummy,0.469,0.4667,0.4711,6782,10000
+Decision Tree - Gradient Boosting,-0.0141,-0.0241,-0.0042,6782,10000

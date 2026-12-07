@@ -1,0 +1,7 @@
+criterion,base_weight,weight_from,weight_to,winner
+performance,0.4,0.0,0.6,Decision Tree
+robustness,0.2,0.0,0.6,Decision Tree
+interpretability,0.2,0.0,0.6,Decision Tree
+cost,0.1,0.0,0.6,Decision Tree
+complexity,0.1,0.0,0.37,Decision Tree
+complexity,0.1,0.38,0.6,Logistic Regression

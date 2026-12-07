@@ -1,0 +1,5 @@
+version,threshold,accuracy,macro_f1,recall_yes,precision_yes,recall_no,predicted_yes,missed_yes (FN),false_alarms (FP)
+"A: None, 0.5",0.5,0.8921,0.6148,0.1866,0.6298,0.9855,235,645,87
+"B: balanced, 0.5",0.5,0.7561,0.6137,0.6368,0.2699,0.7719,1871,288,1366
+"C: None, tuned",0.211,0.8766,0.6872,0.4212,0.4691,0.9369,712,459,378
+"D: balanced, tuned",0.6653,0.8776,0.6845,0.4073,0.4729,0.9399,683,470,360

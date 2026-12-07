@@ -1,0 +1,28 @@
+\begin{table}[H]
+\centering
+\footnotesize
+\caption{Rank of each original feature (1 = most important) by built-in impurity importance and by permutation importance (drop in validation Macro-F1, mean over 10 shuffles).}
+\label{tab:q4ranks}
+\begin{tabular}{l r r r r r r r r}
+\toprule
+Feature & DT & RF & Ada & GB & DT & RF & Ada & GB \\
+\midrule
+& \multicolumn{4}{c}{built-in (training)} & \multicolumn{4}{c}{permutation (validation)} \\ \cmidrule(lr){2-5}\cmidrule(lr){6-9}
+age & 4 & 4 & 8 & 4 & 6 & 5 & 5 & 5 \\
+balance & 8 & 5 & 5 & 7 & 15 & 15 & 11 & 15 \\
+day & 7 & 7 & 7 & 5 & 4 & 7 & 7 & 3 \\
+campaign & 13 & 11 & 3 & 9 & 11 & 13 & 6 & 8 \\
+pdays & 6 & 3 & 4 & 3 & 7 & 4 & 9 & 7 \\
+previous & 9 & 10 & 13 & 11 & 8 & 9 & 15 & 12 \\
+job & 13 & 9 & 14 & 12 & 11 & 14 & 13 & 13 \\
+marital & 10 & 13 & 9 & 10 & 14 & 12 & 10 & 9 \\
+education & 13 & 12 & 10 & 13 & 11 & 11 & 8 & 10 \\
+default & 13 & 15 & 15 & 15 & 11 & 10 & 12 & 11 \\
+housing & 5 & 6 & 11 & 8 & 5 & 6 & 4 & 6 \\
+loan & 13 & 14 & 12 & 14 & 11 & 8 & 14 & 14 \\
+contact & 3 & 8 & 6 & 6 & 2 & 2 & 3 & 2 \\
+month & 2 & 2 & 2 & 2 & 1 & 1 & 2 & 1 \\
+poutcome & 1 & 1 & 1 & 1 & 3 & 3 & 1 & 4 \\
+\bottomrule
+\end{tabular}
+\end{table}

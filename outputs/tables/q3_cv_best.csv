@@ -1,0 +1,10 @@
+model,target,best_params,rmse_mean,rmse_std,mae_mean,r2_mean,selected
+Dummy (mean),-,-,78154.926,3159.694,57819.863,-0.003,True
+OLS,price,-,23848.371,1670.917,16075.085,0.905,False
+OLS,log,-,21084.286,959.364,14248.467,0.926,True
+Ridge,price,alpha=10,21793.364,594.834,15009.12,0.922,False
+Ridge,log,alpha=31.6,19476.368,936.028,13449.135,0.937,True
+Lasso,price,alpha=31.6,21714.906,563.009,14942.07,0.922,False
+Lasso,log,alpha=0.0001,19555.755,729.697,13457.599,0.937,True
+Random Forest,price,"max_depth=None, max_features=0.33",23138.697,966.472,15243.771,0.912,True
+Random Forest,log,"max_depth=20, max_features=0.33",23676.775,1248.01,15237.94,0.908,False

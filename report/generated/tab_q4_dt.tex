@@ -1,0 +1,16 @@
+\begin{table}[H]
+\centering
+\footnotesize\setlength{\tabcolsep}{4pt}
+\caption{Single decision tree: best setting for each splitting criterion, once with the default threshold 0.5 and once with a tuned threshold (stratified 5-fold CV on the training partition, mean $\pm$ std over folds).}
+\label{tab:q4dt}
+\begin{tabular}{l l r r r c r r}
+\toprule
+Thr. & Criterion & Depth & Min. leaf & ccp\_alpha & CV Macro-F1 & Train Macro-F1 & CV ROC-AUC \\
+\midrule
+0.5 & entropy & None & 10 & 0.0001 & 0.643 $\pm$ 0.007 & 0.719 & 0.715 \\
+0.5 & gini & None & 50 & 3e-05 & 0.645 $\pm$ 0.010 & 0.665 & 0.764 \\
+tuned & entropy & None & 1 & 0.0003 & 0.702 $\pm$ 0.015 & 0.716 & 0.768 \\
+tuned & gini & None & 1 & 0.0003 & 0.699 $\pm$ 0.009 & 0.703 & 0.751 \\
+\bottomrule
+\end{tabular}
+\end{table}

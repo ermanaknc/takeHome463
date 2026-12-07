@@ -1,0 +1,17 @@
+model,class,precision,recall,f1,support
+Logistic Regression,no,0.9225,0.9382,0.9303,5989
+Logistic Regression,yes,0.4645,0.4048,0.4326,793
+Naive Bayes,no,0.9158,0.9177,0.9168,5989
+Naive Bayes,yes,0.3688,0.3632,0.3659,793
+Decision Tree,no,0.9263,0.9317,0.929,5989
+Decision Tree,yes,0.4604,0.4401,0.45,793
+Random Forest,no,0.9315,0.9225,0.927,5989
+Random Forest,yes,0.4548,0.488,0.4708,793
+Gradient Boosting,no,0.932,0.9262,0.9291,5989
+Gradient Boosting,yes,0.4675,0.4893,0.4781,793
+k-NN,no,0.9225,0.9145,0.9185,5989
+k-NN,yes,0.3941,0.4199,0.4066,793
+AdaBoost,no,0.9199,0.9489,0.9342,5989
+AdaBoost,yes,0.4934,0.3758,0.4266,793
+Dummy,no,0.8831,1.0,0.9379,5989
+Dummy,yes,0.0,0.0,0.0,793

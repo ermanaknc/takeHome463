@@ -1,0 +1,16 @@
+\begin{table}[H]
+\centering
+\scriptsize\setlength{\tabcolsep}{3pt}
+\caption{Selected tree models (stratified 5-fold CV on the training partition, tuned threshold). The Logistic Regression selected in Q2 is the non-tree reference (Table~\ref{tab:q2cv}).}
+\label{tab:q4cv}
+\begin{tabular}{l l r c r r}
+\toprule
+Model & Selected hyperparameters & Thr. & CV Macro-F1 & Train Macro-F1 & CV ROC-AUC \\
+\midrule
+Decision Tree & entropy, depth None, leaf 1, ccp 0.0003 & 0.31 & 0.702 $\pm$ 0.015 & 0.716 & 0.768 \\
+Random Forest & depth 10, features 0.3, trees 500 & 0.20 & 0.705 $\pm$ 0.009 & 0.734 & 0.788 \\
+AdaBoost & lr 1.5, trees 800 & 0.48 & 0.692 $\pm$ 0.005 & 0.695 & 0.779 \\
+Gradient Boosting & lr 0.1, trees 200 & 0.20 & 0.709 $\pm$ 0.009 & 0.731 & 0.794 \\
+\bottomrule
+\end{tabular}
+\end{table}

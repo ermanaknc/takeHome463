@@ -1,0 +1,2 @@
+model_A,model_B,observed_difference,ci95_low,ci95_high,share_resamples_A_better,sampling_unit,n_clients,n_resamples
+Gradient Boosting,Random Forest,0.0123,0.0038,0.0209,0.9973,validation client,6782,10000

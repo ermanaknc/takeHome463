@@ -1,0 +1,7 @@
+,OLS,Ridge,Lasso
+Garage Cars,0.0166,0.0134,0.0177
+Garage Area,0.012,0.0114,0.0105
+Year Built,0.0545,0.0445,0.0531
+Garage Yr Blt,0.0079,0.01,0.0079
+Gr Liv Area,0.0776,0.0732,0.0323
+TotRms AbvGrd,0.0055,0.0078,0.0038

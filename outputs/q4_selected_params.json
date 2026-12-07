@@ -1,0 +1,33 @@
+{
+  "Decision Tree": {
+    "params": {
+      "model__ccp_alpha": 0.0003,
+      "model__criterion": "entropy",
+      "model__max_depth": null,
+      "model__min_samples_leaf": 1
+    },
+    "threshold": 0.31313131313131315
+  },
+  "Random Forest": {
+    "params": {
+      "model__max_depth": 10,
+      "model__max_features": 0.3,
+      "model__n_estimators": 500
+    },
+    "threshold": 0.19886103961765605
+  },
+  "AdaBoost": {
+    "params": {
+      "model__learning_rate": 1.5,
+      "model__n_estimators": 800
+    },
+    "threshold": 0.47702146253796696
+  },
+  "Gradient Boosting": {
+    "params": {
+      "model__learning_rate": 0.1,
+      "model__n_estimators": 200
+    },
+    "threshold": 0.19600057640925336
+  }
+}

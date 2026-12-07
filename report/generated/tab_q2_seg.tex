@@ -1,0 +1,26 @@
+\begin{table}[H]
+\centering
+\small
+\caption{Errors of Logistic Regression by client segment (validation partition). Recall yes = share of \texttt{yes} clients that are found; false-alarm rate = share of \texttt{no} clients predicted as \texttt{yes}.}
+\label{tab:q2seg}
+\begin{tabular}{l r r r r r}
+\toprule
+Segment & Clients & Yes & Recall yes & False-alarm rate & Mean prob. \\
+\midrule
+\texttt{previously\_contacted} = no & 5{,}535 & 521 & 0.263 & 0.039 & 0.090 \\
+\texttt{previously\_contacted} = yes & 1{,}247 & 272 & 0.724 & 0.189 & 0.238 \\
+\texttt{contact} = unknown & 1{,}949 & 73 & 0.000 & 0.000 & 0.041 \\
+\texttt{poutcome} = success & 232 & 146 & 1.000 & 0.988 & 0.660 \\
+\texttt{month} = mar & 66 & 39 & 1.000 & 1.000 & 0.515 \\
+\texttt{month} = sep & 86 & 38 & 1.000 & 0.792 & 0.483 \\
+\texttt{month} = oct & 112 & 51 & 0.922 & 0.902 & 0.447 \\
+\texttt{month} = dec & 30 & 14 & 0.929 & 0.688 & 0.472 \\
+\texttt{month} = may & 2{,}078 & 126 & 0.159 & 0.023 & 0.068 \\
+\texttt{month} = jul & 1{,}040 & 109 & 0.110 & 0.012 & 0.090 \\
+\texttt{housing} = yes & 3{,}802 & 291 & 0.189 & 0.020 & 0.077 \\
+\texttt{campaign\_group} = 4+ & 1{,}466 & 98 & 0.153 & 0.026 & 0.077 \\
+\texttt{age\_group} = 60+ & 255 & 76 & 0.724 & 0.352 & 0.270 \\
+\texttt{job} = student & 139 & 37 & 0.622 & 0.343 & 0.253 \\
+\bottomrule
+\end{tabular}
+\end{table}

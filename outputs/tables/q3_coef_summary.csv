@@ -1,0 +1,4 @@
+,nonzero_coefficients,largest_abs_coefficient,sum_abs_coefficients,sum_abs_onehot,sum_abs_other
+OLS,347,1.931,17.383,16.76,0.624
+Ridge,347,0.082,3.78,3.168,0.611
+Lasso,198,1.351,6.677,6.054,0.623

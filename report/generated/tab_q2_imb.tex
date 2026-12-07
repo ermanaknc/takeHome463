@@ -1,0 +1,16 @@
+\begin{table}[H]
+\centering
+\small
+\caption{Controlled class-imbalance intervention on the validation partition: Logistic Regression with the selected $C$, where only \texttt{class\_weight} and the decision threshold change. Tuned thresholds come from inner CV on the training partition.}
+\label{tab:q2imb}
+\begin{tabular}{c l r r r r r r r}
+\toprule
+ & class\_weight & Thr. & Acc. & Macro-F1 & Recall yes & Prec. yes & Missed yes & False alarms \\
+\midrule
+A & None & 0.50 & 0.892 & 0.615 & 0.187 & 0.630 & 645 & 87 \\
+B & balanced & 0.50 & 0.756 & 0.614 & 0.637 & 0.270 & 288 & 1{,}366 \\
+C & None & 0.21 & 0.877 & 0.687 & 0.421 & 0.469 & 459 & 378 \\
+D & balanced & 0.67 & 0.878 & 0.684 & 0.407 & 0.473 & 470 & 360 \\
+\bottomrule
+\end{tabular}
+\end{table}

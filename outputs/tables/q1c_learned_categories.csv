@@ -1,0 +1,10 @@
+feature,n_categories_learned,categories,unseen_in_val
+job,12,"admin., blue-collar, entrepreneur, housemaid, management, retired, self-employed, services, student, technician, unemployed, unknown",0
+marital,3,"divorced, married, single",0
+education,4,"primary, secondary, tertiary, unknown",0
+default,2,"no, yes",0
+housing,2,"no, yes",0
+loan,2,"no, yes",0
+contact,3,"cellular, telephone, unknown",0
+month,12,"apr, aug, dec, feb, jan, jul, jun, mar, may, nov, oct, sep",0
+poutcome,4,"failure, other, success, unknown",0

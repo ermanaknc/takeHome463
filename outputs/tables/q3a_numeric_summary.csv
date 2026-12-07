@@ -1,0 +1,36 @@
+,missing,skewness,share_zero
+Misc Val,0,27.94,0.969
+Pool Area,0,17.98,0.996
+Lot Area,0,13.58,0.0
+Low Qual Fin SF,0,12.29,0.986
+3Ssn Porch,0,10.76,0.986
+Enclosed Porch,0,4.36,0.842
+Kitchen AbvGr,0,4.19,0.001
+BsmtFin SF 2,1,4.01,0.87
+Bsmt Half Bath,2,3.98,0.938
+Screen Porch,0,3.87,0.91
+Open Porch SF,0,2.79,0.446
+Mas Vnr Area,16,2.52,0.598
+Wood Deck SF,0,2.0,0.523
+Lot Frontage,354,1.21,0.0
+Bsmt Unf SF,1,0.97,0.088
+1st Flr SF,0,0.95,0.0
+Gr Liv Area,0,0.9,0.0
+2nd Flr SF,0,0.86,0.581
+BsmtFin SF 1,1,0.83,0.319
+Fireplaces,0,0.78,0.488
+Half Bath,0,0.72,0.643
+TotRms AbvGrd,0,0.71,0.0
+Bsmt Full Bath,2,0.63,0.586
+Overall Cond,0,0.59,0.0
+Year Built,0,-0.58,0.0
+Year Remod/Add,0,-0.43,0.0
+Total Bsmt SF,1,0.33,0.028
+Bedroom AbvGr,0,0.32,0.003
+Garage Cars,1,-0.27,0.058
+Garage Yr Blt,121,-0.22,0.0
+Mo Sold,0,0.19,0.0
+Overall Qual,0,0.18,0.0
+Full Bath,0,0.15,0.003
+Yr Sold,0,0.15,0.0
+Garage Area,1,0.13,0.058

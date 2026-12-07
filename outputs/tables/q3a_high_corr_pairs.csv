@@ -1,0 +1,4 @@
+feature_1,feature_2,r
+Garage Cars,Garage Area,0.895
+Year Built,Garage Yr Blt,0.827
+Gr Liv Area,TotRms AbvGrd,0.804

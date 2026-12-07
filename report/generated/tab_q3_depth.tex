@@ -1,0 +1,17 @@
+\begin{table}[H]
+\centering
+\footnotesize\setlength{\tabcolsep}{3pt}
+\caption{Single regression tree: structure and held-out predictions for each depth (means over the 5 CV folds). ``Predictions changed'' is relative to the previous depth.}
+\label{tab:q3depth}
+\begin{tabular}{r r r r r r}
+\toprule
+Depth & Leaves & Single-house leaves (\%) & Predictions changed (\%) & Within training range (\%) & CV RMSE (US\$) \\
+\midrule
+1 & 2 & 0 & -- & 100 & 56{,}326 \\
+5 & 32 & 8 & 100 & 100 & 35{,}223 \\
+10 & 444 & 63 & 96 & 100 & 35{,}836 \\
+15 & 1{,}210 & 88 & 77 & 100 & 34{,}594 \\
+20 & 1{,}520 & 95 & 56 & 100 & 35{,}075 \\
+\bottomrule
+\end{tabular}
+\end{table}

@@ -1,0 +1,27 @@
+{
+  "Logistic Regression": {
+    "params": {
+      "model__C": 100,
+      "model__class_weight": null
+    },
+    "threshold": 0.2110039145235808
+  },
+  "Naive Bayes": {
+    "params": {
+      "model__alpha": 10,
+      "pre__columns__num__bins__n_bins": 5
+    },
+    "threshold": 0.4343483126204149
+  },
+  "k-NN": {
+    "params": {
+      "model__n_neighbors": 101,
+      "model__weights": "distance"
+    },
+    "threshold": 0.1824369948006746
+  },
+  "Dummy": {
+    "params": {},
+    "threshold": null
+  }
+}

@@ -1,0 +1,23 @@
+\begin{table}[H]
+\centering
+\small
+\caption{Validation residuals (actual $-$ predicted, US dollars) for each quintile of the predicted price.}
+\label{tab:q3level}
+\begin{tabular}{l l r r r}
+\toprule
+Model & Predicted-price group & Mean residual & SD of residuals & Mean $|$error$|$ (\%) \\
+\midrule
+Ridge & 1 (lowest) & 2{,}719 & 12{,}612 & 9.8 \\
+Ridge & 2 & -924 & 9{,}926 & 5.9 \\
+Ridge & 3 & 1{,}647 & 14{,}030 & 6.5 \\
+Ridge & 4 & -1{,}112 & 17{,}333 & 7.0 \\
+Ridge & 5 (highest) & 2{,}237 & 33{,}655 & 7.7 \\
+\midrule
+Random Forest & 1 (lowest) & -5{,}207 & 12{,}297 & 11.7 \\
+Random Forest & 2 & -1{,}661 & 12{,}724 & 7.1 \\
+Random Forest & 3 & 2{,}135 & 15{,}735 & 7.4 \\
+Random Forest & 4 & 2{,}991 & 20{,}953 & 7.9 \\
+Random Forest & 5 (highest) & 9{,}085 & 42{,}368 & 9.8 \\
+\bottomrule
+\end{tabular}
+\end{table}

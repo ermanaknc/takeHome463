@@ -1,0 +1,6 @@
+model,threshold,macro_f1,accuracy,roc_auc,pr_auc,recall_yes,train_time_s,inference_time_s
+Logistic Regression,0.211,0.6872,0.8766,0.7707,0.4125,0.4212,0.0568,0.0076
+Decision Tree,0.3131,0.6892,0.8732,0.7719,0.3805,0.4439,0.2063,0.0078
+Random Forest,0.1989,0.6956,0.8708,0.7957,0.4356,0.4792,7.9137,0.0915
+AdaBoost,0.477,0.6818,0.8812,0.7886,0.4214,0.3834,8.6222,0.1644
+Gradient Boosting,0.196,0.7079,0.8748,0.8042,0.4561,0.5082,5.0374,0.0125

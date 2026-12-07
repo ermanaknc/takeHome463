@@ -1,0 +1,6 @@
+max_features,mean_tree_correlation,mean_single_tree_roc_auc,forest_roc_auc
+1 (one feature),0.348,0.667,0.77
+sqrt,0.562,0.698,0.784
+0.3,0.596,0.692,0.782
+0.5,0.608,0.683,0.776
+1.0,0.637,0.668,0.769

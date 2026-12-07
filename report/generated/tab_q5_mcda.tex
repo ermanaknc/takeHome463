@@ -1,0 +1,18 @@
+\begin{table}[H]
+\centering
+\scriptsize\setlength{\tabcolsep}{2.5pt}
+\caption{Multi-criteria selection table. Raw values: mean CV Macro-F1 (Q5a), mean change in Macro-F1 with 10--50\% missing values (Q5b), judged ranks for interpretability and implementation complexity (1 = best), and training and inference time in seconds (measured with \texttt{n\_jobs} = 1 where supported). Total = weighted sum with the base weights; Equal = all weights 0.2. Times were measured separately from Table~\ref{tab:q4val}; small differences between runs are expected.}
+\label{tab:q5mcda}
+\begin{tabular}{l r r r r r r r r r r r r r}
+\toprule
+Model & CV F1 & Change & Interp. & Train & Infer. & Compl. & Perf. & Rob. & Interp. & Cost & Compl. & Total & Equal \\
+\midrule
+& \multicolumn{6}{c}{raw value} & \multicolumn{5}{c}{normalised score (1 = best)} & \multicolumn{2}{c}{weighted total} \\ \cmidrule(lr){2-7}\cmidrule(lr){8-12}\cmidrule(lr){13-14}
+Logistic Regression & 0.686 & -0.052 & 2 & 0.06 & 0.007 & 1 & 0.60 & 0.86 & 0.67 & 1.00 & 1.00 & 0.745 & 0.826 \\
+Naive Bayes & 0.653 & -0.174 & 3 & 0.05 & 0.008 & 4 & 0.00 & 0.00 & 0.33 & 1.00 & 0.00 & 0.166 & 0.266 \\
+Decision Tree & 0.702 & -0.050 & 1 & 0.21 & 0.008 & 2 & 0.87 & 0.88 & 1.00 & 0.99 & 0.67 & 0.888 & 0.880 \\
+Random Forest & 0.705 & -0.033 & 4 & 7.91 & 0.093 & 3 & 0.92 & 1.00 & 0.00 & 0.00 & 0.33 & 0.601 & 0.450 \\
+Gradient Boosting & 0.709 & -0.059 & 4 & 5.05 & 0.013 & 3 & 1.00 & 0.82 & 0.00 & 0.65 & 0.33 & 0.661 & 0.560 \\
+\bottomrule
+\end{tabular}
+\end{table}

@@ -1,0 +1,19 @@
+target,params,rmse_mean,rmse_std,mae_mean,r2_mean
+price,"max_depth=None, max_features=0.33",23138.6974,966.4722,15243.7713,0.9119
+price,"max_depth=20, max_features=0.33",23149.3226,1039.3487,15204.7783,0.9118
+price,"max_depth=10, max_features=0.33",23436.0007,992.0616,15574.0722,0.9096
+log,"max_depth=20, max_features=0.33",23676.7749,1248.0097,15237.94,0.9079
+log,"max_depth=None, max_features=0.33",23785.3677,1238.8248,15299.2949,0.907
+log,"max_depth=10, max_features=0.33",24020.6591,1146.9047,15581.8842,0.9052
+price,"max_depth=None, max_features=1",24373.5546,816.708,15899.8401,0.9022
+price,"max_depth=20, max_features=1",24375.8907,805.5394,15905.9713,0.9021
+log,"max_depth=20, max_features=1",24419.4303,1243.8476,15849.9177,0.9018
+log,"max_depth=None, max_features=1",24462.7103,1247.6495,15880.1449,0.9015
+price,"max_depth=10, max_features=1",24643.9468,848.2532,16254.8713,0.9
+log,"max_depth=10, max_features=1",24707.0514,1278.0308,16186.3295,0.8995
+price,"max_depth=20, max_features=sqrt",25027.0836,1266.8043,15943.9075,0.8971
+price,"max_depth=None, max_features=sqrt",25063.6481,1361.1717,15924.9239,0.8968
+price,"max_depth=10, max_features=sqrt",26068.5775,1323.1703,16974.5242,0.8884
+log,"max_depth=20, max_features=sqrt",26533.0211,1746.4968,16186.1235,0.8844
+log,"max_depth=None, max_features=sqrt",26591.4653,1790.5887,16191.2683,0.884
+log,"max_depth=10, max_features=sqrt",27635.4795,1946.6266,17239.735,0.8747

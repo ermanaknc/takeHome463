@@ -1,0 +1,4 @@
+procedure,label,roc_auc_mean,roc_auc_std,macro_f1_mean,macro_f1_std,roc_auc_diff,macro_f1_diff
+Correct pipeline (reference),VALID,0.7646,0.0061,0.6139,0.0072,0.0,0.0
+Exp. 1: preprocessing fitted on all rows,INVALID,0.7646,0.0061,0.6137,0.0074,0.0,-0.0002
+Exp. 2: 'duration' included,INVALID,0.9087,0.0046,0.7032,0.0093,0.1441,0.0893

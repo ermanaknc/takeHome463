@@ -1,0 +1,6 @@
+,actual_price,predicted_price,residual,residual_pct,Gr Liv Area,Overall Qual,Overall Cond,Year Built,Total Bsmt SF,Neighborhood,MS Zoning,Sale Type,Sale Condition
+1182,150000.0,303527.0,-153527.0,-102.4,2944,9,3,1977,994.0,Veenker,RL,WD ,Family
+1639,392000.0,263710.0,128290.0,32.7,1419,8,6,2007,1419.0,StoneBr,RL,New,Partial
+433,582933.0,464249.0,118684.0,20.4,2822,9,5,2008,1734.0,NridgHt,RL,New,Partial
+1171,328900.0,260187.0,68713.0,20.9,1709,9,5,1999,1698.0,Somerst,FV,CWD,Abnorml
+379,278000.0,341994.0,-63994.0,-23.0,2524,8,5,1981,2524.0,NWAmes,RL,WD ,Normal

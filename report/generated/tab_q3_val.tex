@@ -1,0 +1,17 @@
+\begin{table}[H]
+\centering
+\small
+\caption{Ames validation results of the selected models (errors in US dollars). CV RMSE taken from Table~\ref{tab:q3cv}.}
+\label{tab:q3val}
+\begin{tabular}{l l r r r r}
+\toprule
+Model & Target & CV RMSE & Val. MAE & Val. RMSE & Val. $R^2$ \\
+\midrule
+Dummy (mean) & price & 78{,}155 & 55{,}950 & 75{,}345 & 0.000 \\
+OLS & log & 21{,}084 & 13{,}022 & 19{,}816 & 0.931 \\
+Ridge & log & 19{,}476 & 12{,}754 & 19{,}418 & 0.934 \\
+Lasso & log & 19{,}556 & 12{,}684 & 19{,}190 & 0.935 \\
+Random Forest & price & 23{,}139 & 14{,}977 & 24{,}053 & 0.898 \\
+\bottomrule
+\end{tabular}
+\end{table}

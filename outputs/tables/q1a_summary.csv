@@ -1,0 +1,11 @@
+,value
+n_rows,45211
+n_features,16
+n_numeric,7
+n_categorical,9
+n_yes,5289
+n_no,39922
+pct_yes,11.7
+n_empty_cells,0
+n_unknown_cells,52124
+n_duplicate_rows,0

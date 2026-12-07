@@ -1,0 +1,11 @@
+.venv/
+.DS_Store
+.ipynb_checkpoints/
+data/raw/*.zip
+__pycache__/
+report/build/
+CENG463_Fall_2026_27_TakeHome.pdf
+report/*.aux
+report/*.log
+report/*.out
+report/*.toc

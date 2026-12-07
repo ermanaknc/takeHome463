@@ -1,0 +1,19 @@
+\begin{table}[H]
+\centering
+\small
+\caption{The selected Random Forest refitted with an extra column of random numbers. Built-in rank among all 52 input columns; permutation drop = decrease in validation Macro-F1.}
+\label{tab:q4noise}
+\begin{tabular}{l r r r r}
+\toprule
+Input column & Distinct values (train) & Built-in importance & Built-in rank & Permutation drop \\
+\midrule
+random\_noise & 31{,}647 & 0.048 & 6 & -0.002 \\
+balance & 6{,}277 & 0.054 & 4 & -0.003 \\
+age & 77 & 0.092 & 3 & +0.021 \\
+day & 31 & 0.049 & 5 & +0.001 \\
+campaign & 47 & 0.019 & 17 & 0.000 \\
+housing\_yes & 2 & 0.029 & 10 & 0.000 \\
+poutcome\_success & 2 & 0.202 & 1 & +0.028 \\
+\bottomrule
+\end{tabular}
+\end{table}

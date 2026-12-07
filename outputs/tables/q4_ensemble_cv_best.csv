@@ -1,0 +1,4 @@
+model,best_params,threshold,cv_macro_f1,cv_macro_f1_std,train_macro_f1,cv_roc_auc,cv_accuracy
+Random Forest,"max_depth=10, max_features=0.3, n_estimators=500",0.199,0.7045,0.0087,0.7345,0.7877,0.8734
+AdaBoost,"learning_rate=1.5, n_estimators=800",0.477,0.6917,0.005,0.6953,0.7787,0.875
+Gradient Boosting,"learning_rate=0.1, n_estimators=200",0.196,0.7091,0.0086,0.7311,0.7943,0.8766

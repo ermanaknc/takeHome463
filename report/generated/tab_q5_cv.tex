@@ -1,0 +1,17 @@
+\begin{table}[H]
+\centering
+\footnotesize
+\caption{Five-fold cross-validation on the training partition (same folds for every candidate, threshold tuned inside each fold): mean $\pm$ standard deviation over the folds.}
+\label{tab:q5cv}
+\begin{tabular}{l c c c c c}
+\toprule
+Model & Macro-F1 & Range over folds & Accuracy & ROC-AUC & PR-AUC \\
+\midrule
+Logistic Regression & 0.686 $\pm$ 0.007 & 0.678--0.695 & 0.878 $\pm$ 0.004 & 0.765 $\pm$ 0.006 & 0.409 $\pm$ 0.021 \\
+Naive Bayes & 0.653 $\pm$ 0.006 & 0.648--0.665 & 0.861 $\pm$ 0.005 & 0.751 $\pm$ 0.004 & 0.372 $\pm$ 0.018 \\
+Decision Tree & 0.702 $\pm$ 0.015 & 0.679--0.720 & 0.874 $\pm$ 0.006 & 0.768 $\pm$ 0.012 & 0.397 $\pm$ 0.030 \\
+Random Forest & 0.705 $\pm$ 0.009 & 0.692--0.715 & 0.873 $\pm$ 0.004 & 0.788 $\pm$ 0.004 & 0.438 $\pm$ 0.021 \\
+Gradient Boosting & 0.709 $\pm$ 0.009 & 0.698--0.721 & 0.877 $\pm$ 0.004 & 0.794 $\pm$ 0.004 & 0.448 $\pm$ 0.022 \\
+\bottomrule
+\end{tabular}
+\end{table}

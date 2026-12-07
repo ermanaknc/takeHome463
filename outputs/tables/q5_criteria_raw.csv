@@ -1,0 +1,6 @@
+model,cv_macro_f1,mean_macro_f1_change,interpretability_rank,train_time_s,inference_time_s,complexity_rank
+Logistic Regression,0.6865,-0.0524,2,0.0585,0.0075,1
+Naive Bayes,0.653,-0.174,3,0.0462,0.008,4
+Decision Tree,0.7016,-0.0497,1,0.2078,0.0082,2
+Random Forest,0.7045,-0.0333,4,7.912,0.0926,3
+Gradient Boosting,0.7091,-0.0593,4,5.0523,0.0128,3

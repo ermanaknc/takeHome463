@@ -1,0 +1,17 @@
+\begin{table}[H]
+\centering
+\small
+\caption{Ames: single final evaluation of all finalised candidates on the test partition (errors in US dollars). The models are fitted on the training partition; CV and validation RMSE are taken from Table~\ref{tab:q3val}.}
+\label{tab:q3test}
+\begin{tabular}{l r r r r r}
+\toprule
+Model & CV RMSE & Val. RMSE & Test MAE & Test RMSE & Test $R^2$ \\
+\midrule
+Dummy (mean) & 78{,}155 & 75{,}345 & 60{,}365 & 83{,}224 & 0.000 \\
+OLS & 21{,}084 & 19{,}816 & 12{,}757 & 19{,}139 & 0.947 \\
+Ridge & 19{,}476 & 19{,}418 & 12{,}749 & 18{,}764 & 0.949 \\
+Lasso & 19{,}556 & 19{,}190 & 12{,}493 & 18{,}821 & 0.949 \\
+Random Forest & 23{,}139 & 24{,}053 & 14{,}959 & 25{,}389 & 0.907 \\
+\bottomrule
+\end{tabular}
+\end{table}

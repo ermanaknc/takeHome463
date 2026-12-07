@@ -1,0 +1,18 @@
+\begin{table}[H]
+\centering
+\footnotesize
+\caption{Robustness to missing feature values on the validation partition (mean over 5 repetitions). Mean change = average change in Macro-F1 relative to the clean data over the severities 10--50\%.}
+\label{tab:q5robust}
+\begin{tabular}{l r r r r r r r r}
+\toprule
+Model & 0\% & 10\% & 20\% & 30\% & 50\% & Mean change & Yes 0\% & Yes 50\% \\
+\midrule
+& \multicolumn{5}{c}{validation Macro-F1 at removed share} & & \multicolumn{2}{c}{predicted yes (\%)} \\ \cmidrule(lr){2-6}\cmidrule(lr){8-9}
+Logistic Regression & 0.687 & 0.668 & 0.651 & 0.630 & 0.590 & -0.052 & 10.5 & 16.4 \\
+Naive Bayes & 0.643 & 0.593 & 0.528 & 0.460 & 0.297 & -0.174 & 11.5 & 78.3 \\
+Decision Tree & 0.689 & 0.674 & 0.657 & 0.635 & 0.591 & -0.050 & 11.4 & 5.8 \\
+Random Forest & 0.696 & 0.686 & 0.674 & 0.660 & 0.628 & -0.033 & 12.4 & 8.3 \\
+Gradient Boosting & 0.708 & 0.685 & 0.663 & 0.640 & 0.606 & -0.059 & 12.7 & 13.4 \\
+\bottomrule
+\end{tabular}
+\end{table}

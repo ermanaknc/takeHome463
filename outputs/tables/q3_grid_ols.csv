@@ -1,0 +1,3 @@
+target,params,rmse_mean,rmse_std,mae_mean,r2_mean
+log,-,21084.2862,959.3645,14248.4667,0.9263
+price,-,23848.371,1670.9171,16075.0853,0.9051

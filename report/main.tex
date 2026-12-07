@@ -1,0 +1,956 @@
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[margin=2.3cm]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{amsmath}
+\usepackage{amssymb}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{multirow}
+\usepackage{caption}
+\usepackage{float}
+\usepackage{enumitem}
+\usepackage{xcolor}
+\usepackage{tikz}
+\usetikzlibrary{positioning,arrows.meta,fit}
+\usepackage[hidelinks]{hyperref}
+
+\graphicspath{{../outputs/figures/}}
+\setlist{itemsep=2pt,topsep=4pt}
+\captionsetup{font=small}
+\setlength{\emergencystretch}{2em}  % avoid overfull lines with long file names
+
+\input{generated/numbers.tex}
+
+\title{CENG 463 -- Machine Learning\\Take-Home Midterm Report}
+\author{Erman Akıncı \\ Student ID: 300201066}
+\date{December 2026}
+
+\begin{document}
+\maketitle
+
+\noindent\textbf{Code repository:} \url{https://github.com/ermanaknc/takeHome463}\\
+\textbf{Reproduction:} see Section~\ref{sec:appendix}.
+
+\tableofcontents
+\newpage
+
+% =====================================================================
+\section{Introduction, Research Questions and Datasets}
+% =====================================================================
+
+This report covers the whole machine-learning workflow that the examination asks for: data preparation and leakage control (Q1), classification (Q2), regression (Q3), decision trees and ensembles (Q4), and robust model selection (Q5). Questions 1, 2, 4 and 5 work on one classification dataset with one fixed split, and Question 3 works on a separate regression dataset.
+
+The report addresses the following research questions:
+\begin{itemize}
+  \item RQ1 (Q1): How much does a procedure with leakage inflate the evaluation scores?
+  \item RQ2 (Q2): How do the decision threshold and the class imbalance affect the classifiers and how they are evaluated?
+  \item RQ3 (Q3): How does regularisation control overfitting when predicting house prices?
+  \item RQ4 (Q4): What do ensembles gain over a single decision tree, and what do they lose?
+  \item RQ5 (Q5): Which model is selected when we look beyond a single metric, and how stable is this choice?
+\end{itemize}
+
+\subsection{Classification dataset: Bank Marketing}
+
+The \emph{Bank Marketing} dataset~\cite{moro2011,uci_bank} holds the records of phone marketing campaigns that a Portuguese bank ran between May 2008 and November 2010. Each row is one client contacted in a campaign, together with information about the last contact. The target \texttt{y} tells whether the client subscribed to a term deposit (\texttt{yes}/\texttt{no}), so this is a binary classification task. We use the file \texttt{bank-full.csv}, which has \NRows{} rows and \NFeatures{} features (\NNumeric{} numeric and \NCategorical{} categorical).
+
+In practice, the model would be used before a call to decide which clients to contact. This fixes which information is available at prediction time, and several decisions below are based on it.
+
+\subsection{Regression dataset: Ames Housing}
+
+Question 3 uses the \emph{Ames Housing} dataset~\cite{decock2011}, with \AmesRows{} homes sold in Ames, Iowa, between 2006 and 2010 and \AmesCols{} columns. The target is the sale price in US dollars. Without the two identifiers and the target, \AmesFeatures{} features remain (\AmesNumeric{} numeric and \AmesCategorical{} categorical; the dwelling-type code \texttt{MS SubClass} is treated as categorical).
+
+% =====================================================================
+\section{Data Audit, Preprocessing and Leakage Controls (Q1)}
+\label{sec:q1}
+% =====================================================================
+
+\subsection{Data audit (Q1a)}
+
+\paragraph{Class distribution.}
+The classes are imbalanced: \NNo{} clients (\PctNo\%) answered \texttt{no} and \NYes{} (\PctYes\%) answered \texttt{yes}, a ratio of \ImbalanceRatio{}\,:\,1 (Figure~\ref{fig:classdist}).
+A model that predicts \texttt{no} for every client is already \PctNo\% accurate, so accuracy tells us little in this task. For this reason we use Macro-F1 as the main measure and look closely at the errors on the minority class.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.42\linewidth]{q1a_class_distribution.png}
+  \caption{Class distribution of the target variable.}
+  \label{fig:classdist}
+\end{figure}
+
+\paragraph{Missing values.}
+According to the official description there are no missing values, and indeed the data has \NEmptyCells{} empty cells. Missing information is instead stored as the text \texttt{unknown} in four categorical columns, and a standard \texttt{isna()} check does not find it. There are \NUnknownCells{} such cells in total: \texttt{poutcome} (\UnknownPoutcome, \UnknownPctPoutcome\%), \texttt{contact} (\UnknownContact, \UnknownPctContact\%), \texttt{education} (\UnknownEducation, \UnknownPctEducation\%) and \texttt{job} (\UnknownJob, \UnknownPctJob\%).
+
+These values do not mean the same thing in every column. Three columns, \texttt{pdays}, \texttt{previous} and \texttt{poutcome}, are about the previous campaign. The same \NNotContacted{} rows have \texttt{pdays}~$=-1$ and \texttt{previous}~$=0$, which means these clients had no earlier contact, and in every one of these rows \texttt{poutcome} is \texttt{unknown}. In \texttt{poutcome}, \texttt{unknown} therefore mostly stands for ``no previous campaign''. It is part of the data structure, not information that was lost. Only \NPoutUnknownContacted{} clients had an earlier contact but still have an unknown outcome; the documentation does not explain why.
+
+\paragraph{Duplicates.}
+The data has \NDuplicates{} fully identical rows and \NDuplicates{} rows with identical features; no rows share the same features but have different labels. Since the data has no client identifier, we cannot tell whether one client appears in several rows with different values; this is a limitation.
+
+\paragraph{Anomalous values.}
+\begin{itemize}
+  \item \texttt{pdays} uses $-1$ as a sentinel value meaning ``not previously contacted''
+        (\PctNotContacted\% of rows). This value does not count days. If it were used as a number, these clients would be placed next to clients who were contacted only one day earlier.
+  \item \texttt{previous} has one extreme value, \PreviousMax{}, while the second largest value is \PreviousSecond{}
+        (skewness \SkewPrevious). This could be a data-entry error, but nothing confirms it, so the row is kept.
+  \item \texttt{balance} goes from \BalanceMin{} to \BalanceMax{} (skewness \SkewBalance).
+        \NBalanceNeg{} clients (\PctBalanceNeg\%) have a balance below zero, which is possible (an overdrawn account).
+  \item \texttt{campaign} goes up to \CampaignMax{} calls, and \NCampaignOverTwenty{} clients received more than 20 calls.
+  \item The IQR outlier rule does not work for \texttt{pdays} and \texttt{previous}: over 75\% of their values are the same, so $\mathrm{IQR}=0$ and every other value counts as an outlier.
+\end{itemize}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.95\linewidth]{q1a_numeric_histograms.png}
+  \caption{Distributions of the numeric features (y-axis on a log scale).}
+  \label{fig:hist}
+\end{figure}
+
+\paragraph{Potentially problematic predictors.}
+\begin{itemize}
+  \item \texttt{duration} (call length in seconds) becomes known only after the call ends.
+        The UCI archive (\texttt{data/raw/bank+marketing.zip}) also contains \texttt{bank-additional.zip}, whose file
+        \texttt{bank-additional-names.txt} describes the companion version of this dataset, where the attribute has the
+        same definition. It notes that the attribute strongly affects the target
+        (e.g.\ if \texttt{duration}~$=0$ then \texttt{y}~$=$~\texttt{no}) and that it should be dropped for a
+        realistic predictive model. A model that is used before the call does not have this information.
+        It is therefore target leakage, and we remove it (see Section~\ref{sec:leakage}).
+  \item For the \NNotContacted{} clients without an earlier contact, \texttt{pdays}, \texttt{previous} and
+        \texttt{poutcome} all carry the same information.
+  \item \texttt{default} is nearly constant (\PctDefaultNo\% \texttt{no}) and tells the model little.
+  \item \texttt{day} is stored as a number, but it is a position in the calendar and not an amount, so a linear model may describe its effect poorly.
+  \item \texttt{month}: the rows follow the time order, but there is no year column. Following the row order, the
+        rows form \NMonthBlocks{} consecutive blocks of the same month. What a model learns from \texttt{month} may therefore be tied to a time period and not to a season. December is rare (\PctMonthDec\% of rows).
+\end{itemize}
+
+Table~\ref{tab:audit} (Section~\ref{sec:q1e}) gives the full audit, together with how each issue is handled.
+
+% ---------------------------------------------------------------------
+\subsection{Data partitioning: stratified vs.\ random splitting (Q1b)}
+\label{sec:split}
+
+\paragraph{Design.}
+We split the data into 70\% training, 15\% validation and 15\% test, stratified on \texttt{y}, with the fixed seed 42 (Table~\ref{tab:split}). The split has two steps: first the test set, then the validation set from the remaining 85\% with a share of $0.15/0.85$. The row indices are stored in \texttt{outputs/splits.json} and reused in all later questions.
+
+We use a separate validation set, and not only train/test with cross-validation, because several later tasks need held-out validation data: the error analysis (Q2e), permutation importance (Q4e), the robustness study (Q5b) and the paired bootstrap (Q5c). Hyperparameters are tuned with cross-validation within the training partition. The validation set has \NVal{} rows, which is enough for stable estimates.
+The test set is only used in the final evaluation in Q5(e).
+
+\input{generated/tab_split.tex}
+
+\paragraph{Stratified vs.\ random splitting.}
+We ran both methods with 100 different seeds. The deviation of a partition is the absolute difference, in percentage points (pp), between its yes-rate and the overall yes-rate. Stratified splitting gives the same deviation for every seed (at most \DevStratTestMax{}\,pp, which comes only from rounding to whole rows), because it fixes how many \texttt{yes} and \texttt{no} rows go into each partition. With random splitting the class proportion changes from seed to seed: on the test set the deviation is \DevRandTestMean{}\,pp on average and reaches \DevRandTestMax{}\,pp (Table~\ref{tab:deviation}, Figure~\ref{fig:dev}).
+Because the partitions are large, a random split changes the class proportions only slightly in this dataset.
+
+\input{generated/tab_deviation.tex}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.75\linewidth]{q1b_deviation_boxplot.png}
+  \caption{Deviation from the overall yes-rate for 100 seeds.}
+  \label{fig:dev}
+\end{figure}
+
+\paragraph{When does random splitting fail?}
+We repeated the comparison on random subsamples of several sizes (Table~\ref{tab:size}, Figure~\ref{fig:size}). As the data gets smaller, the random deviation grows quickly. With $n=\SmallN$ rows the test set has only \SmallTestRows{} rows. The deviation of random splitting then reaches \SmallRandMax{}\,pp, and in \SmallRandZero{} of 100 runs the test set has no \texttt{yes} example, so recall, F1 and PR-AUC of the minority class cannot be computed. Stratified splitting stays below \SmallStratMax{}\,pp. A random split is therefore a risk when the dataset is small and one class is rare.
+
+\input{generated/tab_size.tex}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.6\linewidth]{q1b_deviation_vs_size.png}
+  \caption{Deviation on the test set for different dataset sizes.}
+  \label{fig:size}
+\end{figure}
+
+\paragraph{When does stratified splitting fail?}
+Stratification keeps the class proportion fixed but ignores any other structure in the data. In this dataset the rows follow the time order. Using the training partition only, we divided the rows into ten bins by their position in the file (Figure~\ref{fig:time}). The yes-rate goes from \YesRateFirstBin\% in the first bin to \YesRateLastBin\% in the last one. Each of the three partitions spans the full time range, so each one contains all periods. With a stratified (or random) split, the model is therefore tested on the same periods it was trained on. In practice it would be used on future clients, and their yes-rate may be quite different. The test score may therefore be too optimistic for future data. Measuring this would require a time-based split; we keep the stratified split that the comparisons in this study require and list this as a limitation.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.6\linewidth]{q1b_train_yes_rate_by_row_order.png}
+  \caption{Yes-rate in the order of the rows (training partition only).}
+  \label{fig:time}
+\end{figure}
+
+% ---------------------------------------------------------------------
+\subsection{Leakage-safe preprocessing pipeline (Q1c)}
+\label{sec:preprocessing}
+
+All preprocessing is one scikit-learn~\cite{sklearn} \texttt{Pipeline} (\texttt{src/preprocessing.py}). Every value learned from data (medians, means, standard deviations, category lists) is learned with \texttt{fit()} on the training data only and then applied without change to the validation and test data. In cross-validation the full pipeline is refitted in each training fold.
+
+\begin{itemize}
+  \item Removed: \texttt{duration} (target leakage).
+  \item \texttt{pdays}: we add a new 0/1 column \texttt{previously\_contacted} and replace the sentinel $-1$ with
+        the training median of the real \texttt{pdays} values (\PdaysMedian{} days). The flag keeps the information ``not contacted'', so the placeholder value does not mislead the model.
+  \item Numeric features: median imputation followed by standardisation (\texttt{StandardScaler}).
+        The raw data has no missing numeric values, but the imputer lets the pipeline handle missing values, which is needed for example in the robustness study (Q5b).
+  \item Categorical features: missing values are filled with \texttt{unknown} (the coding the dataset already uses),
+        followed by one-hot encoding with \texttt{handle\_unknown="ignore"}: a category not seen in training becomes
+        all zeros instead of raising an error. The value \texttt{unknown} stays as a category of its own,
+        because filling it with the most common known value would, for example, give the outcome ``failure'' to \NNotContacted{} clients who were never contacted.
+  \item Outliers are not changed, because nothing shows that they are errors.
+\end{itemize}
+
+The pipeline maps the original features (without \texttt{duration}) to \NOutFeatures{} columns (\NOutNumeric{} numeric, \NOneHot{} one-hot, \NOutFlag{} flag). We checked that the learned values are exactly the training statistics: for example, the learned mean age is \LearnedMeanAge{}, which equals the training mean and differs from the validation mean (\ValMeanAge). No validation row has a category that was not seen in training (\NUnseenCategories{} cases). An artificial row with \texttt{job}~$=$~\texttt{astronaut} and another with missing \texttt{age}, \texttt{balance} and \texttt{education} both went through without errors.
+
+\paragraph{Relevance of the transformations for each model family.}
+Table~\ref{tab:families} shows which transformations each model family needs.
+
+\begin{table}[H]
+\centering\small
+\caption{Preprocessing that each model family needs.}
+\label{tab:families}
+\begin{tabular}{p{3.2cm} c c p{7.3cm}}
+\toprule
+Model family & Scaling & One-hot & Reason \\
+\midrule
+Logistic Regression (Q2) & yes & yes & Coefficients change with the scale of each feature, and the regularisation should treat all features the same way. \\
+$k$-NN (Q2) & critical & yes & Without scaling, features with large values (e.g.\ \texttt{balance}) dominate the distances. \\
+Naive Bayes (Q2) & no & no & The categorical variant counts how often each value occurs in each class: numeric features are split into bins learned on the training data, and categorical features are coded as integers. \\
+Decision trees and ensembles (Q4) & no & yes & A split only uses the order of the values, and scaling does not change this order. Unscaled values also keep the tree easy to read. \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+% ---------------------------------------------------------------------
+\subsection{Controlled leakage demonstration (Q1d)}
+\label{sec:leakage}
+
+To measure what leakage does, we compare a valid procedure with two invalid procedures that leak on purpose. All of them use the same model (Logistic Regression with default settings except \texttt{max\_iter}~$=2000$), only the training partition, and the same stratified 5-fold cross-validation folds (seed 42). Each experiment changes only one element.
+The invalid procedures only demonstrate the problem; no decision is based on their results.
+
+\begin{enumerate}
+  \item Invalid -- preprocessing fitted on all rows: the pipeline (imputer, scaler, encoder) is fitted once on all training rows before
+        cross-validation, so in each fold it has already seen the evaluation fold.
+  \item Invalid -- leaking feature: the correct pipeline is used, but \texttt{duration} is kept as a feature.
+\end{enumerate}
+
+\input{generated/tab_leakage.tex}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.9\linewidth]{q1d_leakage_demo.png}
+  \caption{Leakage demonstration. Hatched bars show the invalid procedures.}
+  \label{fig:leakage}
+\end{figure}
+
+\paragraph{Results.}
+Fitting the preprocessing on all rows had no measurable effect on the scores (ROC-AUC \AucValid{} vs.\ \AucInvalidPre; the Macro-F1 difference was at most \LeakPreMaxFoldDiff{} in every fold). What leaks is only a set of means, medians and category lists. A training fold has about \CvFoldTrainRows{} rows, so adding the evaluation fold hardly changes these values, and none of them contain information about the labels. Including \texttt{duration}, on the other hand, raised ROC-AUC from \AucValid{} to \AucInvalidDur{} ($\AucDiffInvalidDur$) and Macro-F1 from \FoneValid{} to \FoneInvalidDur{} ($\FoneDiffInvalidDur$), and it did so in all five folds (Table~\ref{tab:leakage}, Figure~\ref{fig:leakage}).
+
+\paragraph{Why the improvement is untrustworthy.}
+The call duration is known only after the call, so it cannot help decide whom to call, and a score of \AucInvalidDur{} cannot be reached in practice. The experiment also suggests that the harm of leakage depends on how much label information leaks: here unsupervised statistics on a large dataset had no visible effect, while a feature related to the label raised the scores strongly. Even so, a small or zero effect does not make an invalid procedure acceptable.
+
+% ---------------------------------------------------------------------
+\subsection{Audit table, experimental protocol and failure modes (Q1e)}
+\label{sec:q1e}
+
+\input{generated/tab_audit.tex}
+
+\begin{figure}[H]
+\centering
+\resizebox{\linewidth}{!}{%
+\begin{tikzpicture}[
+  font=\small,
+  box/.style={draw, rounded corners, align=center, minimum height=0.9cm, text width=#1},
+  box/.default=3.3cm,
+  arr/.style={-{Stealth[length=2.2mm]}, thick}]
+  \node[box=3.6cm, fill=gray!10] (raw) {Raw data\\\NRows{} rows};
+  \node[box=3.6cm, fill=gray!10, right=0.9cm of raw] (audit) {Audit (Q1a)\\no transformation fitted};
+  \node[box=3.6cm, fill=gray!10, right=0.9cm of audit] (split) {Stratified split\\70/15/15, seed 42};
+
+  \node[box, fill=gray!10, below left=1.3cm and -1.0cm of split] (val) {\textbf{Validation} (\NVal)\\model comparison, error analysis, robustness, bootstrap};
+  \node[box, fill=gray!10, left=1.3cm of val] (train) {\textbf{Train} (\NTrain)\\fit pipeline + model;\\5-fold CV for tuning};
+  \node[box, fill=gray!10, right=1.3cm of val] (test) {\textbf{Test} (\NTest)\\locked until Q5(e);\\used once};
+
+  \node[box=12.6cm, fill=gray!10, below=1.1cm of val] (final) {Freeze hyperparameters and selection rule $\rightarrow$ one final evaluation on the test set (Q5e)};
+
+  \draw[arr] (raw) -- (audit);
+  \draw[arr] (audit) -- (split);
+  \draw[arr] (split.south) -- ++(0,-0.4) -| (train.north);
+  \draw[arr] (split.south) -- ++(0,-0.4) -| (val.north);
+  \draw[arr] (split.south) -- ++(0,-0.4) -| (test.north);
+  \draw[arr, dashed] (train) -- node[above, font=\scriptsize, align=center]{apply\\fitted} (val);
+  \draw[arr] (val.south) -- (final.north -| val.south);
+  \draw[arr] (test.south) -- (final.north -| test.south);
+\end{tikzpicture}}
+\caption{Experimental protocol. Everything learned from data is fitted on the training partition (inside each CV fold during tuning). The validation set is used to compare the finalised models, and the test set is used only once at the end.}
+\label{fig:protocol}
+\end{figure}
+
+\paragraph{Failure modes that invalidate results even if the code runs without errors.}
+\begin{enumerate}
+  \item Target leakage through post-outcome features: if a feature is only known after the outcome, the model looks much better than it can be in practice. In this study \texttt{duration} increased ROC-AUC from \AucValid{} to \AucInvalidDur{} (Section~\ref{sec:leakage}). The code runs without errors; the problem only becomes visible when one knows when each feature is available.
+  \item Ignoring temporal structure: along the time order the yes-rate changes from \YesRateFirstBin\% to \YesRateLastBin\%, but a stratified split mixes all periods. The reported test score therefore measures performance on the same periods, not on future clients, and it may be too optimistic (Section~\ref{sec:split}).
+  \item Using accuracy on imbalanced data: predicting \texttt{no} for everyone gives \PctNo\% accuracy and does not find a single subscriber. A high accuracy can therefore hide a complete failure on the class we care about.
+  \item Misreading hidden missing values and sentinel values: a standard check finds no missing values, although the data has \NUnknownCells{} \texttt{unknown} cells and \NNotContacted{} sentinel values $-1$ in \texttt{pdays}. Using $-1$ as a number, or filling \texttt{unknown} with the most common category, quietly adds false information.
+  \item Reusing the test set during development: if test results affect the choice of model or hyperparameters, the final test score becomes too optimistic. In this study the test partition is not used before Q5(e).
+\end{enumerate}
+
+% ---------------------------------------------------------------------
+\subsection{Regression dataset: audit, partitioning and preprocessing (Q3a)}
+\label{sec:q3a}
+
+\paragraph{Missing values.} In the Ames file, the text \texttt{NA} means that a house does not have a feature (e.g.\ no pool, no alley access), and \texttt{None} is a valid category (no masonry veneer). By default pandas reads both as missing, which gives \AmesDefaultMissingCells{} missing cells; \texttt{Pool QC}, for example, would be ``missing'' for \AmesPoolDefault{} houses that simply have no pool. If only empty cells are read as missing, \AmesEmptyCells{} truly missing cells remain (Table~\ref{tab:q3missing}), most of them in \texttt{Lot Frontage} (\AmesLotFrontageMissing) and \texttt{Garage Yr Blt} (\AmesGarageYrMissing). Most houses with an empty garage year have no garage (\AmesGarageTypeNA{} houses have \texttt{Garage Type}~$=$~\texttt{NA}), so the empty value itself carries information.
+
+\input{generated/tab_q3_missing.tex}
+
+\paragraph{Target distribution.} Prices go from \AmesMinPrice{} to \AmesMaxPrice{} US\$ (median \AmesMedianPrice). The price distribution is skewed to the right (skewness \AmesSkewPrice), but log(price) is nearly symmetric (skewness \AmesSkewLogPrice; Figure~\ref{fig:q3target}).
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.8\linewidth]{q3a_target_distribution.png}
+  \caption{Distributions of the sale price and of log(price).}
+  \label{fig:q3target}
+\end{figure}
+
+\paragraph{Outliers.} The data documentation suggests removing houses with more than \AmesMaxArea{} square feet of living area. These are \AmesRemoved{} sales, and \AmesRemovedPartial{} of them are partial sales that, according to the documentation, probably do not reflect market values (Figure~\ref{fig:q3unusual}). Since the rule uses only a feature and not the price, it was applied before splitting. The results therefore hold for houses of at most \AmesMaxArea{} square feet.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.5\linewidth]{q3a_unusual_sales.png}
+  \caption{Sale price against living area; removed sales in red.}
+  \label{fig:q3unusual}
+\end{figure}
+
+\paragraph{Partitioning.} The other \AmesAllRows{} houses were split 70/15/15 (seed 42) into \AmesTrainRows{} training, \AmesValRows{} validation and \AmesTestRows{} test houses. The split is stratified on the price quintile, so all partitions have a similar price distribution (median prices \AmesTrainMedian, \AmesValMedian{} and \AmesTestMedian{} US\$). Hyperparameters are tuned with cross-validation inside the training partition; the validation partition is used for the evaluation and residual analysis in Q3(e), and the test partition is used once at the end.
+
+\paragraph{Correlated predictors} (training partition only). The features with the highest correlation with the price are \texttt{Overall Qual} ($r=\AmesCorrQual$) and \texttt{Gr Liv Area} ($r=\AmesCorrLivArea$). Three pairs of numeric features have $|r|>0.8$: \texttt{Garage Cars}--\texttt{Garage Area} (\AmesCorrGarage), \texttt{Year Built}--\texttt{Garage Yr Blt} (\AmesCorrYear) and \texttt{Gr Liv Area}--\texttt{TotRms AbvGrd} (\AmesCorrArea).
+
+\paragraph{Preprocessing.} As in Q1(c), all preprocessing is inside each model pipeline and is fitted on the training data only. Missing numeric values are filled with the median, and each column with missing values gets a 0/1 indicator, so that information such as ``no garage'' is kept after \texttt{Garage Yr Blt} is filled. The numeric columns (including the indicators) are standardised for the linear models and left unscaled for the tree models. Categorical features are one-hot encoded; empty cells form their own \texttt{Missing} category, and unseen categories become all zeros. This results in \NCoefTotal{} input columns.
+
+% =====================================================================
+\section{Methods and Experimental Design (Q1--Q5)}
+% =====================================================================
+
+The methods of Question~1 (data audit, partitioning, preprocessing and the leakage check) are described in Section~\ref{sec:q1}.
+
+\subsection{Classification algorithms (Q2a--b)}
+\label{sec:q2methods}
+
+We train four classifiers on the Bank Marketing task. Each model is a scikit-learn \texttt{Pipeline} with its own preprocessing, so every learned value is refitted in each cross-validation fold.
+
+\begin{itemize}
+  \item Majority-class baseline (\texttt{DummyClassifier}): always predicts \texttt{no}.
+  \item Logistic Regression: features are scaled and one-hot encoded (Section~\ref{sec:preprocessing}).
+  \item Categorical Naive Bayes: we chose the categorical variant because most features are categorical and Naive
+        Bayes estimates how often values occur in each class. The dataset has no natural representation for this
+        model, so numeric features are median-imputed and split into quantile bins learned on the training folds,
+        and categorical features are coded as integers. Code 0 is kept for categories not seen in training, so unseen
+        values are handled by the smoothing parameter instead of causing an error. Features with many identical values
+        get fewer bins: with \NbBins{} requested bins, \texttt{campaign}, \texttt{pdays} and \texttt{previous}
+        get \NbBinsUsedCampaign, \NbBinsUsedPdays{} and \NbBinsUsedPrevious{} bins. The
+        \texttt{previously\_contacted} flag keeps the ``not previously contacted'' information.
+  \item $k$-Nearest Neighbours: features are scaled and one-hot encoded, because distances depend on scale.
+\end{itemize}
+
+\paragraph{Tuning protocol.} For each model we tune two hyperparameters by grid search, using the same stratified 5-fold cross-validation on the training partition (seed 42); models are selected by the mean Macro-F1 over the folds. Section~\ref{sec:grids} lists the grids.
+
+\paragraph{Decision threshold.} To predict a label we need a decision threshold on the predicted probability of \texttt{yes}; by default it is 0.5. With imbalanced classes the threshold has a strong effect on Macro-F1. We therefore searched every grid twice: once with the fixed threshold 0.5, and once with the threshold that maximises Macro-F1. This threshold is chosen for each setting by an inner stratified 5-fold cross-validation on the training folds only (\texttt{TunedThresholdClassifierCV}). The final model is the tuned-threshold variant. Neither the hyperparameters nor the thresholds use the validation or test partitions.
+
+\paragraph{Evaluation.} The selected models are refitted on the whole training partition and evaluated once on the validation partition. No setting is changed after looking at the validation results.
+
+\subsection{Regression models (Q3b--d)}
+\label{sec:q3methods}
+
+We compare five regressors on Ames: a mean baseline (\texttt{DummyRegressor}), ordinary least squares (OLS), Ridge~\cite{hoerl1970}, Lasso~\cite{tibshirani1996}, and a Random Forest as the non-linear model. Each one is a pipeline with the preprocessing from Section~\ref{sec:q3a}.
+
+\paragraph{Target transformation.} Since prices are skewed to the right (Section~\ref{sec:q3a}), every model except the baseline is fitted once on the price and once on log(price). With the log target, predictions are converted back with $\exp$, so all errors are given in US dollars. The target is treated as a hyperparameter and chosen by cross-validation.
+
+\paragraph{Tuning.} All settings are compared with 5-fold cross-validation on the training partition (the same folds for every model), and the selection metric is the mean RMSE in US dollars. Section~\ref{sec:grids} lists the grids. The regularisation strength $\alpha$ of Ridge and Lasso is tuned in the same way (Q3d).
+
+\paragraph{Complexity curves (Q3c).} We estimate the validation error with 5-fold cross-validation on the training partition. Training and cross-validation RMSE are computed for a single decision tree with \texttt{max\_depth} $=1,\dots,20$ (price target, as chosen for the Random Forest) and for Ridge with $\alpha$ from $10^{-3}$ to $10^{6}$ (19 values, log target).
+
+\paragraph{Shrinkage and sparsity (Q3d).} To put the coefficients on one scale, OLS, Ridge and Lasso are refitted on the whole training partition with the log target and the selected $\alpha$. Numeric features are standardised, so their coefficients give the change in log(price) when the feature changes by one standard deviation. One-hot columns are not scaled, so their coefficients give the effect of belonging to that category. Coefficient paths are computed over a range of $\alpha$ values.
+
+\subsection{Tree models and ensembles (Q4a)}
+\label{sec:q4methods}
+
+We train four tree-based classifiers on the Bank Marketing task with the protocol of Q2 (Section~\ref{sec:q2methods}): the same partitions, the same stratified 5-fold CV folds on the training partition, Macro-F1 for selection, and a decision threshold tuned for Macro-F1 by inner CV. The Logistic Regression selected in Q2 serves as the non-tree reference. The tree models use the preprocessing of Section~\ref{sec:preprocessing} without scaling, because the splits of a tree do not depend on the scale of a feature.
+
+\begin{itemize}
+  \item Decision tree: the splitting criterion is Gini impurity or entropy (in scikit-learn, \texttt{entropy} and
+        \texttt{log\_loss} are the same criterion). We tune three complexity controls: \texttt{max\_depth},
+        \texttt{min\_samples\_leaf}, and cost-complexity pruning \texttt{ccp\_alpha}, which removes each subtree whose
+        impurity decrease per extra leaf is below $\alpha$.
+  \item Random Forest~\cite{breiman2001}: each tree is grown on a bootstrap sample of the training data and looks at a random
+        subset of \texttt{max\_features} input columns at each split; the forest averages the predicted probabilities
+        of its trees.
+  \item AdaBoost~\cite{freund1997}: depth-1 trees (stumps, the scikit-learn default) are added one by one; after each step,
+        training examples that are still misclassified get a larger weight.
+  \item Gradient Boosting~\cite{friedman2001}: depth-3 trees (the scikit-learn default) are added one by one; each new tree is fitted
+        to the gradient of the log loss of the current ensemble, that is, to the errors it still makes.
+\end{itemize}
+
+\paragraph{Comparison (Q4e).} The selected models are refitted on the training partition and evaluated once on the validation partition. Training and inference times are measured with \texttt{n\_jobs} $=1$ where the model supports it (median of 3 fits and of 5 predictions). Built-in importance is the total impurity decrease that each input column produces in the trees, computed on the training data; the one-hot columns of a categorical feature are added up, and the \texttt{previously\_contacted} flag is added to \texttt{pdays}. Permutation importance is the drop in validation Macro-F1 (at the selected threshold) when the values of one original feature are shuffled across the validation rows, averaged over 10 shuffles. Q4 does not use the test partition.
+
+\subsection{Model comparison, robustness and selection (Q5)}
+\label{sec:q5methods}
+
+\paragraph{Candidates.} We compare five finalised classifiers from Q2 and Q4, each with its selected hyperparameters and decision threshold left unchanged: Logistic Regression (linear), Categorical Naive Bayes (probabilistic), the single decision tree, the Random Forest (bagging ensemble) and Gradient Boosting (boosting ensemble). $k$-NN (validation Macro-F1 \ValFoneKNN) was weaker than Logistic Regression (\QfValFoneLR), and AdaBoost (\QfValFoneAda) was the weakest tree model in Q4 and belongs to the same family as Gradient Boosting, so neither was kept. The candidates were fixed before any Q5 result was computed.
+
+\paragraph{Cross-validation comparison (Q5a).} All candidates are evaluated on the same stratified 5-fold folds of the training partition as in Q2 and Q4. In each fold the decision threshold is tuned again by inner cross-validation on the four training folds only. We report the mean and standard deviation over the folds.
+
+\paragraph{Robustness study (Q5b).} Scenario: incomplete client records. On the validation partition each feature value is removed independently with probability $p \in \{0.1, 0.2, 0.3, 0.5\}$ (missing completely at random); $p=0$ is the clean data. In each of \QvNRepeats{} repetitions we draw one matrix $U$ of uniform random numbers and remove a value when $U < p$. A value removed at a lower severity is therefore also removed at every higher severity, and every model gets the same corrupted copies of the same validation clients. The candidates are fitted once on the clean training partition and not refitted; each model's own preprocessing handles the removed values (training median for numeric features, the category \texttt{unknown} for categorical features).
+
+\paragraph{Paired bootstrap (Q5c).} We resample the difference in validation Macro-F1 between the two candidates with the highest cross-validated Macro-F1 (Gradient Boosting $-$ Random Forest). The sampling unit is the validation client (\QvBsN{} clients). Each of the \QvBsR{} resamples draws clients with replacement, and both models are scored with their fixed predictions on the same resampled clients, so the comparison is paired. The 95\% interval goes from the 2.5th to the 97.5th percentile of the resampled differences.
+
+\paragraph{Multi-criteria selection (Q5d).} The criteria, their weights and the selection rule were fixed before any scores were computed (Table~\ref{tab:q5weights}).
+
+\begin{table}[H]
+\centering
+\small
+\caption{Criteria and base weights for the multi-criteria selection.}
+\label{tab:q5weights}
+\begin{tabular}{p{2.9cm} p{4.4cm} r p{5.9cm}}
+\toprule
+Criterion & Raw value (source) & Weight & Justification \\
+\midrule
+Predictive performance & mean CV Macro-F1 (Q5a) & \QvWPerformance & The model is meant to find likely subscribers; the other criteria are practical limits. \\
+Robustness & mean change in validation Macro-F1 over 10--50\% missing values (Q5b) & \QvWRobustness & Client records can be incomplete in practice. \\
+Interpretability & judged rank & \QvWInterpretability & The bank may have to explain to its marketing staff why a client is called. \\
+Training/inference cost & training and prediction time, measured with \texttt{n\_jobs} $=1$ where supported & \QvWCost & Every candidate trains in seconds, and when a campaign is scored in batches the differences hardly matter in practice. \\
+Implementation complexity & judged rank & \QvWComplexity & Maintenance effort is relevant, but it is a one-time cost and not decisive. \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{itemize}
+  \item Interpretability rank: decision tree (a single tree; its \QvDTLeaves{} leaves can be listed as rules, although at depth \QvDTDepth{} some rules are long) $>$ Logistic Regression (one coefficient for each encoded feature) $>$ Naive Bayes (conditional probability tables, but on binned features) $>$ Random Forest $=$ Gradient Boosting (hundreds of trees; only overall importances can be inspected).
+  \item Implementation complexity rank: Logistic Regression (a standard pipeline with scaling and one-hot encoding) $>$ decision tree (the same pipeline without scaling) $>$ Random Forest $=$ Gradient Boosting (more hyperparameters, a larger model) $>$ Naive Bayes (needed its own discretisation and encoding, Section~\ref{sec:q2methods}).
+  \item Scoring: each criterion is rescaled with min--max normalisation,
+        $s = (x - x_{\text{worst}})/(x_{\text{best}} - x_{\text{worst}})$, so that the best candidate gets 1 and the
+        worst gets 0; the cost score is the mean of the training-time and inference-time scores. The total score is the
+        weighted sum of the five scores.
+  \item Selection rule: the candidate with the highest total under the base weights is selected.
+  \item Sensitivity analysis: (1) the weight of one criterion goes from 0 to 0.6 in steps of 0.01, and the other four
+        keep their base proportions and are rescaled to sum to 1; (2) \QvNRandom{} weight vectors are drawn uniformly
+        from all non-negative weights that sum to 1 (Dirichlet distribution with all parameters 1, seed 42), and the
+        winner for each vector is recorded. Only the weighted sum is recomputed; no model is refitted.
+\end{itemize}
+
+\paragraph{Final evaluation (Q5e).} After the selection, the five frozen candidates, each fitted on the training partition, are evaluated once on the test partition. $k$-NN, AdaBoost and the majority-class baseline are also evaluated for reference; they take no part in the selection. We estimate the uncertainty of each test Macro-F1, and of the difference between the selected model and the candidate with the best cross-validated Macro-F1, with the paired bootstrap of Q5(c) over test clients.
+
+% =====================================================================
+\section{Validation Scheme, Tuning Grids, Random Seeds and Computing Environment}
+% =====================================================================
+
+\paragraph{Validation scheme.} Fixed stratified 70/15/15 split (Section~\ref{sec:split}). Hyperparameters are tuned with stratified 5-fold cross-validation inside the training partition. The validation partition is used to compare finalised models, and the test partition is used once at the end. For Ames (Q3) the split is stratified on the price quintile (Section~\ref{sec:q3a}), and tuning uses shuffled (non-stratified) 5-fold cross-validation because the target is continuous.
+
+\paragraph{Random seeds.} Every random operation (split, cross-validation folds, models) uses the seed 42. The 100 seeds $0,\dots,99$ in Q1(b) serve only to compare the splitting methods.
+
+\paragraph{Tuning grids.}
+\label{sec:grids}
+\begin{itemize}
+  \item Logistic Regression: $C \in \{0.001, 0.01, 0.1, 1, 10, 100\}$, \texttt{class\_weight} $\in$ \{None, balanced\}.
+  \item Categorical Naive Bayes: smoothing $\alpha \in \{0.01, 0.1, 1, 10\}$, number of quantile bins $\in \{3, 5, 10, 20\}$.
+  \item $k$-NN: $k \in \{1, 3, 5, 9, 15, 31, 51, 101\}$, weights $\in$ \{uniform, distance\}. A first search selected
+        $k=5$, the smallest value tried, so we added 1 and 3 to keep the optimum away from the edge of the grid.
+  \item Decision threshold: 0.5, or tuned by inner 5-fold CV over 100 candidate values.
+  \item Ames (Q3), each with target $\in$ \{price, log(price)\}: Ridge $\alpha \in \{10^{-1},\dots,10^{4}\}$ (11 values);
+        Lasso $\alpha \in \{10^{0},\dots,10^{4}\}$ for the price target and $\{10^{-5},\dots,10^{-1}\}$ for the log target
+        (9 values each, since the effect of the penalty depends on the scale of the target); Random Forest
+        (300 trees) \texttt{max\_depth} $\in$ \{10, 20, None\}, \texttt{max\_features} $\in$ \{$\sqrt{p}$, 0.33, 1.0\}.
+  \item Decision tree (Q4): criterion $\in$ \{Gini, entropy\}; \texttt{max\_depth} $\in$ \{3, 5, 8, 12, None\};
+        \texttt{min\_samples\_leaf} $\in$ \{1, 10, 50, 200\}; \texttt{ccp\_alpha} $\in$ \{0, $10^{-5}$,
+        $3\cdot10^{-5}$, $10^{-4}$, $3\cdot10^{-4}$, $10^{-3}$, $3\cdot10^{-3}$, $10^{-2}$\}; searched both with
+        threshold 0.5 and with a tuned threshold.
+  \item Random Forest (Q4): \texttt{n\_estimators} $\in \{100, 300, 500\}$, \texttt{max\_depth} $\in \{5, 10, 20,
+        \text{None}\}$, \texttt{max\_features} $\in \{\sqrt{p}, 0.3, 0.5\}$.
+  \item AdaBoost (Q4): \texttt{n\_estimators} $\in$ \{50, 100, 200, 400, 800\}, \texttt{learning\_rate} $\in$
+        \{0.1, 0.5, 1.0, 1.5\}.
+  \item Gradient Boosting (Q4): \texttt{n\_estimators} $\in \{100, 200, 400\}$, \texttt{learning\_rate} $\in \{0.05,
+        0.1, 0.2\}$.
+  \item The larger \texttt{ccp\_alpha} values, \texttt{max\_depth} = 5 of the Random Forest, and the AdaBoost values 800
+        and 1.5 were added because a first search had selected a value at the edge of the grid.
+\end{itemize}
+
+\paragraph{Computing environment.}
+Apple M4 (10 cores), 16\,GB RAM, macOS 27.0.1; Python 3.13.5; numpy 2.5.5, pandas 3.1.1,
+scikit-learn 1.9.1, matplotlib 3.11.2.
+
+% =====================================================================
+\section{Results and Interpretation}
+% =====================================================================
+
+\subsection{Classification: hyperparameter selection (Q2b)}
+
+\input{generated/tab_q2_cv.tex}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\linewidth]{q2_tuning_curves.png}
+  \caption{CV Macro-F1 for every hyperparameter setting. Solid lines: tuned threshold; dashed lines: threshold 0.5.}
+  \label{fig:q2tuning}
+\end{figure}
+
+Table~\ref{tab:q2cv} and Figure~\ref{fig:q2tuning} summarise the search. With the default threshold, Naive Bayes had the highest CV Macro-F1 (\CvFoneNBDef). Tuning the threshold changed the order: Logistic Regression went from \CvFoneLRDef{} to \CvFoneLRTuned{} and $k$-NN from \CvFoneKNNDef{} to \CvFoneKNNTuned, while Naive Bayes stayed the same (\CvFoneNBTuned). The selected thresholds of Logistic Regression (\ThrLR) and $k$-NN (\ThrKNN) are far below 0.5, while the threshold of Naive Bayes (\ThrNB) is close to it. Logistic Regression and $k$-NN order the clients well, but their predicted probability is rarely above 0.5. With the default threshold they therefore predict too few \texttt{yes} labels.
+
+The threshold also changes which hyperparameters come out best. For $k$-NN with threshold 0.5, Macro-F1 drops as $k$ increases beyond 3, and $k=3$ is selected; with a tuned threshold, Macro-F1 rises with $k$ and $k=101$ is selected. For Logistic Regression with threshold 0.5, \texttt{class\_weight} makes a difference when $C$ is small. With a tuned threshold the two settings are at most \LrCwGapLargeC{} apart in CV Macro-F1 for $C \ge 0.1$ (\LrCwGapSmallC{} at $C=\LrCwSmallC$), because both change the same thing: how easily the model predicts \texttt{yes}. For Naive Bayes the number of bins matters more than $\alpha$.
+
+Three of the selected values are at the edge of their grids ($C=100$, $\alpha=10$, $k=101$). In all three cases the CV Macro-F1 curve is nearly flat near the edge, and the remaining change is smaller than the standard deviation over folds (Figure~\ref{fig:q2tuning}). For example, $k=51$ and $k=101$ are only \KnnGapFiftyOneHundredOne{} apart, far less than the standard deviation over folds (at least \KnnStdMin). We therefore do not expect a wider grid to change the result.
+
+\subsection{Classification: validation results (Q2c)}
+
+\input{generated/tab_q2_val.tex}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\linewidth]{q2_confusion_matrices.png}
+  \caption{Confusion matrices of the selected models on the validation partition.}
+  \label{fig:q2cm}
+\end{figure}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.9\linewidth]{q2_roc_pr_curves.png}
+  \caption{ROC and precision--recall curves on the validation partition. Dashed lines: a random model.}
+  \label{fig:q2curves}
+\end{figure}
+
+On the validation partition (Table~\ref{tab:q2val}), Logistic Regression has the highest Macro-F1 (\ValFoneLR) and PR-AUC (\ValPraucLR); $k$-NN (\ValFoneKNN, \ValPraucKNN) and Naive Bayes (\ValFoneNB, \ValPraucNB) follow. This is the same order as in cross-validation, and the validation Macro-F1 of Logistic Regression is close to its CV estimate, so the selection does not depend on a lucky choice of folds. The ROC-AUC of Logistic Regression and $k$-NN is almost the same (\ValAucLR{} and \ValAucKNN). PR-AUC tells them apart (\ValPraucLR{} vs.\ \ValPraucKNN), although the two PR curves cross: Logistic Regression is higher at low recall, $k$-NN only in a middle-to-high recall range, and at the highest recall values the two are about equal (Figure~\ref{fig:q2curves}).
+
+All models are still far from perfect on the minority class. Logistic Regression finds \NTP{} of the \NYesVal{} \texttt{yes} clients (recall \ValRecYesLR), misses \NFN, and gives \NFP{} false alarms (Figure~\ref{fig:q2cm}).
+
+\paragraph{Most useful measure.} Accuracy is not useful here: the majority-class baseline has the highest accuracy of the four models (\ValAccDummy) but does not find a single subscriber. ROC-AUC does not depend on the threshold, and it could not separate Logistic Regression from $k$-NN. Since the goal is to find the few clients who subscribe, the most useful measures are PR-AUC, to compare how well the models rank clients (a random model scores \ValYesShare), and Macro-F1 together with the recall and precision of the \texttt{yes} class, to judge the decisions at the chosen threshold.
+
+\subsection{Classification: class imbalance (Q2d)}
+
+\input{generated/tab_q2_imb.tex}
+
+The class-wise errors (Table~\ref{tab:q2val}) show the effect of the imbalance: for \texttt{no} every trained model has precision and recall above 0.9, but for \texttt{yes} both are below 0.5.
+
+The controlled intervention (Table~\ref{tab:q2imb}) takes Logistic Regression with the selected $C$ and changes only \texttt{class\_weight} and the threshold. Version A (no weighting, threshold 0.5) has the highest accuracy (\ImbAAcc), but it finds only \ImbARec{} of the \texttt{yes} clients and misses \ImbAFN{} of them. With class weighting (B), recall goes up to \ImbBRec{} and the number of missed clients goes down to \ImbBFN. The price is many more false alarms (\ImbAFP{} $\rightarrow$ \ImbBFP) and a lower precision (\ImbAPrec{} $\rightarrow$ \ImbBPrec). Macro-F1 hardly changes (\ImbAFone{} vs.\ \ImbBFone): weighting shifts the balance between missed clients and false alarms, but it does not make the model better at telling the classes apart. A tuned threshold (C) gives a better balance and the highest Macro-F1 (\ImbCFone). Adding class weights on top of a tuned threshold (D) brings no further gain (\ImbDFone); the tuned threshold simply rises to \ImbDThr{} to make up for the shifted probabilities.
+
+So a high overall accuracy can hide serious failures. The most accurate model in Table~\ref{tab:q2imb} misses most of the subscribers, and the majority-class baseline reaches \ValAccDummy{} accuracy without finding any. For a bank every missed subscriber is a lost sale, so choosing by accuracy alone would lead to the wrong model.
+
+\subsection{Regression: model comparison (Q3b)}
+
+\input{generated/tab_q3_cv.tex}
+
+Table~\ref{tab:q3cv} compares the models. The log target lowers the CV RMSE of every linear model (Ridge: \CvRmseRidgePrice{} $\rightarrow$ \CvRmseRidgeLog{} US\$), while for the Random Forest the price target is slightly better (\CvRmseRfPrice{} vs.\ \CvRmseRfLog). Regularisation improves on OLS (\CvRmseOlsLog{} $\rightarrow$ \CvRmseRidgeLog{} US\$). Ridge and Lasso with the log target are the best models. They are only \CvGapLassoRidge{} US\$ apart, much less than the variation over folds, and the CV rule selects Ridge. The Random Forest is clearly behind the regularised linear models. The selected $\alpha$ values are inside their grids; for the Random Forest, \texttt{max\_depth} = None and 20 are only \RfDepthGap{} US\$ apart.
+
+\subsection{Regression: underfitting and overfitting (Q3c)}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\linewidth]{q3_complexity_curves.png}
+  \caption{Training and CV RMSE against model complexity. Left: depth of the decision tree (more complex to the right).
+  Right: Ridge $\alpha$ (simpler to the right).}
+  \label{fig:q3curves}
+\end{figure}
+
+\paragraph{Decision tree.} At depth 1 both the training and the CV error are high (\TreeTrainOne{} and \TreeCvOne{} US\$):
+the model is too simple to capture how the price depends on the features (high bias, underfitting). Both errors go down quickly until about depth 5 (CV RMSE \TreeCvFive{} US\$). After that the training error keeps falling, to \TreeTrainTwenty{} US\$ at depth 20, while the CV error stays around \TreeCvTwenty{} US\$. The growing gap between the two curves shows that the deep tree memorises the training houses instead of learning patterns that also hold for new houses (high variance, overfitting).
+
+The CV error levels off and does not rise again. A regression tree predicts the mean training price of a leaf, so its predictions never leave the range of the training prices (\DepthWithinRange\% of the held-out predictions at every depth, Table~\ref{tab:q3depth}). At depth 20, \DepthTwentySingle\% of the leaves contain only one training house, so the tree mostly predicts the price of one similar house. Deeper trees still change the predictions (\DepthTwentyChanged\% of the held-out predictions change from depth 19 to 20), but the error level stays the same.
+
+\input{generated/tab_q3_depth.tex}
+
+\paragraph{Ridge.} The same trade-off appears at the other end of the axis. With a very large $\alpha$ the coefficients shrink almost to zero, and both errors rise sharply towards the error of the mean baseline (CV RMSE \RidgeCurveCvMaxAlpha{} US\$ at the largest $\alpha$): high bias. With a very small $\alpha$ the training error is lowest (\RidgeCurveTrainMinAlpha{} US\$), but the CV error (\RidgeCurveCvMinAlpha{} US\$) is higher than at the optimum (\RidgeCurveCvMin{} US\$): mild overfitting. The gap between training and CV error is much smaller than for the deep tree.
+
+\subsection{Regression: shrinkage, sparsity and correlated predictors (Q3d)}
+
+\input{generated/tab_q3_coef.tex}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\linewidth]{q3_coefficient_paths.png}
+  \caption{Coefficient paths (log target). Coloured lines: the three correlated pairs; grey: all other coefficients;
+  dotted line: selected $\alpha$; black line (right axis): number of Lasso coefficients that are not zero.}
+  \label{fig:q3paths}
+\end{figure}
+
+\paragraph{Shrinkage and sparsity.} Ridge ($\alpha=\RidgeAlpha$) keeps all \NCoefTotal{} coefficients but makes them smaller: the sum of absolute coefficients drops from \CoefSumOls{} (OLS) to \CoefSumRidge{} (Table~\ref{tab:q3coef}). Most of this drop comes from the one-hot columns. Lasso ($\alpha=\LassoAlpha$) sets \NCoefLassoZero{} coefficients to exactly zero and keeps \NCoefLasso, so it also selects features. The paths in Figure~\ref{fig:q3paths} show the difference: Ridge coefficients get smaller smoothly and together, while Lasso coefficients become zero one by one as $\alpha$ grows. This follows from the form of the penalty. The Ridge penalty $\beta^2$ becomes very small for small coefficients, so nothing pushes them all the way to zero. The Lasso penalty $|\beta|$ pushes small coefficients as strongly as large ones, so a coefficient whose contribution is smaller than this push is set to exactly zero.
+
+\input{generated/tab_q3_pairs.tex}
+
+\paragraph{Correlated predictors.} When two features carry almost the same information, the model can divide their effect between them in many ways and still get almost the same predictions. Without a penalty this division can be unstable. The Ridge penalty prefers to share the effect between both features, while the Lasso penalty tends to keep one and drop the other. At the selected $\alpha$ values all six coefficients are small and positive in all three models (Table~\ref{tab:q3pairs}); the Lasso penalty chosen by CV is weak, so no feature of a pair is set to zero. As $\alpha$ grows, Lasso drops one feature of two pairs much earlier than its partner: \texttt{TotRms AbvGrd} is non-zero for the last time at $\alpha = \LassoDropTotRms$ and \texttt{Gr Liv Area} at \LassoKeepLivArea; \texttt{Garage Yr Blt} at \LassoDropGarageYr{} and \texttt{Year Built} at \LassoKeepYearBuilt. For the garage pair the gap is small (\texttt{Garage Area} \LassoDropGarageArea, \texttt{Garage Cars} \LassoKeepGarageCars). In the Ridge paths both features of each pair shrink together.
+
+\subsection{Regression: validation results (Q3e)}
+
+\input{generated/tab_q3_val.tex}
+
+On the validation partition (Table~\ref{tab:q3val}) the selected Ridge model reaches an MAE of \ValMaeRidge{} US\$, an RMSE of \ValRmseRidge{} US\$ and $R^2 = \ValRtwoRidge$. Its validation RMSE is close to its CV estimate (\CvRmseRidgeLog{} US\$), so the CV error estimate also holds for new houses. A typical error (MAE) is about \RidgeMaePct\% of the median validation price (\AmesValMedian{} US\$). RMSE is clearly larger than MAE, which points to a small number of large errors (Section~\ref{sec:q3residuals}). On the validation partition Lasso is slightly better than Ridge (\ValRmseLasso{} vs.\ \ValRmseRidge{} US\$), the reverse of the CV order. The difference of \ValGapLassoRidge{} US\$ is much smaller than the variation over CV folds, so the two models are practically equal and the CV-based choice is kept. Among the trained models, the Random Forest has the largest error (RMSE \ValRmseRf{} US\$).
+
+\subsection{Trees: single decision tree (Q4b)}
+
+\input{generated/tab_q4_dt.tex}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\linewidth]{q4_dt_complexity.png}
+  \caption{Decision tree with tuned threshold. For each value of one complexity control: the best CV Macro-F1 over the
+  other controls (solid, $\pm$ std over folds) and the training Macro-F1 of the same setting (dashed). Grey:
+  unrestricted Gini tree (\texttt{min\_samples\_leaf} = 1, no pruning).}
+  \label{fig:q4dtcurves}
+\end{figure}
+
+\paragraph{Gini vs.\ entropy.} The splitting criterion makes almost no difference (Table~\ref{tab:q4dt}). With a tuned threshold, the best entropy tree (\QfDtCvTunedEntropy) and the best Gini tree (\QfDtCvTunedGini) are \QfDtCritGap{} apart, much less than the standard deviation over folds (\QfDtStdTunedEntropy); with threshold 0.5, Gini is slightly better (\QfDtCvDefGini{} vs.\ \QfDtCvDefEntropy). The CV rule selects \QfDtCrit. As in Q2, the threshold matters much more than the criterion.
+
+\paragraph{Complexity controls.} A tree without limits reaches a training Macro-F1 of \QfDtFullTrain, but its CV Macro-F1 is only \QfDtFullCv: it memorises the training clients (overfitting). Cost-complexity pruning is the control with the largest effect (Figure~\ref{fig:q4dtcurves}). With the selected criterion, the best CV Macro-F1 is \QfDtCcpZeroCv{} without pruning and \QfDtCvTunedEntropy{} at $\alpha = \QfDtCcp$. Too much pruning underfits: at $\alpha = 0.003$ the CV Macro-F1 drops to \QfDtCcpBigCv{} and at $\alpha = 0.01$ to \QfDtCcpMaxCv, where training and CV scores are almost the same (\QfDtCcpMaxTrain{} and \QfDtCcpMaxCv). The selected tree has no depth limit and \texttt{min\_samples\_leaf} = \QfDtLeaf, so its size is controlled by pruning alone.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\linewidth]{q4_dt_small_tree.png}
+  \caption{Depth-3 decision tree (\QfDtCrit) fitted on the training partition. \texttt{value}: share of
+  \texttt{no} and \texttt{yes} clients in the node. One-hot columns are 0 or 1.}
+  \label{fig:q4tree}
+\end{figure}
+
+\input{generated/tab_q4_paths.tex}
+
+\paragraph{Decision paths.} To interpret the model, we fit a tree of depth 3 on the training partition (Figure~\ref{fig:q4tree}, Table~\ref{tab:q4paths}); it is not used for prediction. The share of \texttt{yes} clients in the training partition is \QfTrainYesRate. Three paths:
+\begin{enumerate}
+  \item Leaf 1: the previous campaign was a success, the client has no housing loan, and the last contact was more than \QfPathPdaysSplit{} days ago. These \QfPathRowsA{} clients have the highest share of subscribers (\QfPathRateA\%). All four leaves with a successful previous campaign are on the same side of the first split, and three of them have the highest yes-rates.
+  \item Leaf 4: no successful previous campaign, a known contact type, and age above \QfPathAgeSplit. These \QfPathRowsD{} clients subscribe in \QfPathRateD\% of cases, \QfPathRatioD{} times the overall rate. Among clients without a previous success, it is the only leaf with a high yes-rate.
+  \item Leaf 8: no successful previous campaign, contact type \texttt{unknown}, and married. It is the largest group with a rate far below the overall rate (\QfPathRowsH{} clients, \QfPathRateH\% subscribers). Both leaves with an unknown contact type have low yes-rates.
+\end{enumerate}
+
+\subsection{Trees: Random Forest (Q4c)}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\linewidth]{q4_rf_controls.png}
+  \caption{Random Forest: for each value of one control, the best CV Macro-F1 (solid, $\pm$ std over folds) and the
+  training Macro-F1 of the same setting (dashed).}
+  \label{fig:q4rf}
+\end{figure}
+
+\paragraph{Training and validation behaviour.} In the tested range the number of trees has little effect: the best CV Macro-F1 for 100, 300 and 500 trees differs by only \QfRfTreesSpread{} (Figure~\ref{fig:q4rf}). The same is true for \texttt{max\_features} (difference \QfRfFeatSpread). Tree depth has the largest effect. At depth 5 both scores are low (training \QfRfDepthFiveTrain, CV \QfRfDepthFiveCv): underfitting. Depth 10 gives the best CV score (\QfRfDepthTenCv, training \QfRfDepthTenTrain). Deeper trees fit the training data much more closely (training \QfRfDepthTwentyTrain{} at depth 20 and \QfRfDepthNoneTrain{} without a limit), but the CV score does not improve (\QfRfDepthTwentyCv{} and \QfRfDepthNoneCv). Even without a depth limit, the forest is much better than the unrestricted single tree, which has a similar training score (\QfDtFullTrain) but a CV score of only \QfDtFullCv.
+
+\input{generated/tab_q4_corr.tex}
+
+\paragraph{Bagging, random feature selection and tree correlation.} A single deep tree has high variance: small changes in the training data lead to different splits. Bagging trains each tree on a different bootstrap sample and averages the trees. For $B$ trees with variance $\sigma^2$ and pairwise correlation $\rho$, the average has variance $\rho\sigma^2 + (1-\rho)\sigma^2/B$. The second term goes to zero as $B$ grows, which is why adding more trees stops helping. The first term stays, so the gain from averaging is limited by how correlated the trees are. Random feature selection lowers this correlation, and Table~\ref{tab:q4corr} measures it: with all features at every split (pure bagging) the mean correlation of the trees is \QfCorrAll; with $\sqrt{p}$ features it is \QfCorrSqrt, and with one random feature \QfCorrOne. In every setting the forest has a much higher ROC-AUC than a single tree (for example \QfForestAucSqrt{} vs.\ \QfSingleAucSqrt{} with $\sqrt{p}$). Lower correlation is not always better. With one random feature the trees are the least correlated but also weak, and that forest (\QfForestAucOne) is no better than pure bagging (\QfForestAucAll). The best forest is in between ($\sqrt{p}$, \QfForestAucSqrt), so \texttt{max\_features} balances how different the trees are against how strong each tree is.
+
+\subsection{Trees: boosting (Q4d)}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\linewidth]{q4_boosting_estimators.png}
+  \caption{AdaBoost and Gradient Boosting: CV Macro-F1 (solid, $\pm$ std over folds) and training Macro-F1 (dashed)
+  by number of trees, for each learning rate.}
+  \label{fig:q4boost}
+\end{figure}
+
+\input{generated/tab_q4_gb.tex}
+
+\paragraph{Number of estimators and learning rate.} For AdaBoost the CV Macro-F1 increases with both the number of stumps and the learning rate (Figure~\ref{fig:q4boost}). The selected setting (learning rate \QfAdaLr, \QfAdaFullN{} stumps) is at the edge of the grid, but the curve is flat there: \QfAdaHalfN{} and \QfAdaFullN{} stumps give \QfAdaHalf{} and \QfAdaFull, a difference much smaller than the standard deviation over folds (\QfAdaStd). The training and CV scores of AdaBoost stay close (\QfCvTrainAda{} and \QfCvAda). For Gradient Boosting one parameter can make up for the other (Table~\ref{tab:q4gb}). With the smallest learning rate more trees are needed (CV \QfGbSlowFewCv{} with 100 trees, \QfGbSlowCv{} with 400). With the largest learning rate and the most trees the training score is highest (\QfGbFastTrain) but the CV score is lower (\QfGbFastCv), so overfitting begins. Learning rate \QfGbLr{} with \QfGbN{} trees is selected.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.8\linewidth]{q4_ensemble_staged.png}
+  \caption{ROC-AUC on the training folds (dashed) and on the held-out fold (solid) of the first CV split as trees are
+  added (selected settings, up to \QfStN{} trees; log axis).}
+  \label{fig:q4staged}
+\end{figure}
+
+\paragraph{Sequential error correction vs.\ independent bagged learners.} The trees of a Random Forest are trained independently of each other. Each one is fairly deep (here up to depth \QfRfDepth), with low bias but high variance, and averaging lowers the variance.
+Boosting trains weak trees (stumps, or depth 3) one after another, and each new tree corrects the errors of the ensemble so far, which lowers the bias. Figure~\ref{fig:q4staged} shows the result. For the Random Forest the held-out ROC-AUC goes from \QfStRFHeldOne{} with one tree to \QfStRFHeldHundred{} with 100 trees and then stays flat (\QfStRFHeldEnd{} with \QfStN): adding independent trees only averages out more variance and does not cause overfitting. For Gradient Boosting the held-out ROC-AUC is highest at \QfStGBHeldMaxN{} trees among the evaluated points (\QfStGBHeldMax) and then decreases slightly (\QfStGBHeldEnd{} with \QfStN), while the training ROC-AUC keeps rising (\QfStGBTrainEnd). Each extra step fits the training data more closely, so the number of steps has to be tuned together with the learning rate. AdaBoost with stumps improves slowly (\QfStAdaHeldEnd{} with \QfStN{} stumps), and its training and held-out curves stay close.
+
+\subsection{Trees: validation comparison and feature importance (Q4e)}
+
+\input{generated/tab_q4_cv.tex}
+\input{generated/tab_q4_val.tex}
+
+\paragraph{Predictive performance and cost.} On the validation partition (Table~\ref{tab:q4val}), Gradient Boosting has the highest Macro-F1 (\QfValFoneGB), ROC-AUC (\QfValAucGB) and PR-AUC (\QfValPraucGB). It is followed by the Random Forest (\QfValFoneRF), the single tree (\QfValFoneDT), Logistic Regression (\QfValFoneLR) and AdaBoost (\QfValFoneAda). For the tree models the order is the same as in cross-validation (Table~\ref{tab:q4cv}). The differences are small, and Q5 checks whether they are reliable. AdaBoost has the highest accuracy (\QfValAccAda) but the lowest Macro-F1, because it finds only \QfValRecYesAda{} of the \texttt{yes} clients (Gradient Boosting: \QfValRecYesGB). Once again, accuracy would pick the wrong model. The single tree and Logistic Regression need at most \QfTrainTimeDT{} s to train, and the ensembles \QfTrainTimeGB--\QfTrainTimeAda{} s. For prediction, Gradient Boosting (\QfGbN{} trees of depth 3) is \QfInferRatioRfGb{} times faster than the Random Forest (\QfRfN{} trees of depth up to \QfRfDepth), and AdaBoost with \QfAdaFullN{} stumps is the slowest (\QfInferTimeAda{} s).
+
+\paragraph{Interpretability vs.\ predictive power.} The best ensemble raises the validation Macro-F1 of the single tree by \QfGainGbDt, but it needs about \QfTimeRatioGbDt{} times as much training time. The single tree can be read as a set of rules (Figure~\ref{fig:q4tree}). An ensemble of hundreds of trees cannot be read this way; its behaviour can only be described indirectly, for example by feature importance.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\linewidth]{q4_feature_importance.png}
+  \caption{Built-in importance on the training data (top) and permutation importance on the validation partition
+  (bottom, drop in Macro-F1) for the selected tree models.}
+  \label{fig:q4imp}
+\end{figure}
+
+\input{generated/tab_q4_ranks.tex}
+
+\paragraph{Cross-check of built-in and permutation importance.} The two measures agree on the main features (Figure~\ref{fig:q4imp}, Table~\ref{tab:q4ranks}): in every tree model \texttt{poutcome} and \texttt{month} are the top two features by built-in importance, and \texttt{month}, \texttt{contact} and \texttt{poutcome} are in the top four by permutation importance. On other features they disagree. \texttt{balance} ranks \QfBalBuiltMin--\QfBalBuiltMax{} by built-in importance but \QfBalPermMin--\QfBalPermMax{} by permutation importance, and shuffling it changes the validation Macro-F1 by at most \QfBalPermAbsMax. In every tree model \texttt{contact} ranks higher by permutation importance than by built-in importance.
+
+\input{generated/tab_q4_noise.tex}
+
+\paragraph{Misleading case 1: built-in importance credits splits that fit noise.} Built-in importance is computed on the training data and adds up the impurity decrease of every split, including splits that only fit random patterns. A feature with many different values offers many possible thresholds, so it has more chances for such splits. To test this, we added a column of random numbers, which by construction is unrelated to the target, and refitted the selected Random Forest (Table~\ref{tab:q4noise}). The random column gets a built-in importance of \QfNzNoiseImp{} (rank \QfNzNoiseRank{} of \QfNoiseNCols{} input columns) although it carries no information, while its permutation drop on the validation partition is \QfNzNoisePerm, i.e.\ about zero. \texttt{balance} behaves the same way (rank \QfNzBalanceRank, permutation drop \QfNzBalancePerm). A high built-in rank alone cannot tell the two cases apart: \texttt{age} has a similarly high rank (\QfNzAgeRank) and a clear permutation drop (\QfNzAgePerm). Permutation importance on held-out data does separate them.
+
+\input{generated/tab_q4_groups.tex}
+
+\paragraph{Misleading case 2: features that carry the same information.} \texttt{poutcome}, \texttt{pdays} and \texttt{previous} all describe the previous campaign: in \QfAgreePct\% of the training rows they give the same answer to whether the client was contacted before (\QfNotContactedPct\% were not). If only one of them is shuffled, the model can still get the information from the others. Shuffled alone, \texttt{previous} changes the validation Macro-F1 by at most \QfGrPrevAbsMax{} in every model (Table~\ref{tab:q4groups}), so it would look useless. Shuffling the three features together removes the information. In every model the drop is then larger than the sum of the single drops, by \QfGrExcessMin--\QfGrExcessMax, which is more than the standard deviation over shuffles (\QfGrStdMin--\QfGrStdMax). Measuring importance one feature at a time therefore underestimates information that several features share.
+
+\subsection{Model comparison: cross-validation (Q5a)}
+
+\input{generated/tab_q5_cv.tex}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\linewidth]{q5_cv_folds.png}
+  \caption{Macro-F1 of the five candidates on each held-out CV fold (left), and mean $\pm$ standard deviation over the
+  folds (right).}
+  \label{fig:q5cv}
+\end{figure}
+
+Gradient Boosting has the highest mean cross-validated Macro-F1 (\QvGBCvF{} $\pm$ \QvGBCvStd) and wins \QvGbFoldWins{} of the \QvNFolds{} folds. The Random Forest (\QvRFCvF{} $\pm$ \QvRFCvStd) and the decision tree (\QvDTCvF{} $\pm$ \QvDTCvStd) come next (Table~\ref{tab:q5cv}). These three are within \QvCvGapTopThree{} of each other, which is less than the standard deviation of the decision tree. Logistic Regression (\QvLRCvF{} $\pm$ \QvLRCvStd) and Naive Bayes (\QvNBCvF{} $\pm$ \QvNBCvStd) are clearly lower. The decision tree changes most from fold to fold (from \QvDTCvMin{} to \QvDTCvMax; standard deviation \QvDTCvStd, compared with \QvNBCvStd--\QvRFCvStd{} for the other models). The means are the same as the cross-validation estimates used for the selection in Q2 and Q4, because the folds and the procedure are the same.
+
+The lines in Figure~\ref{fig:q5cv} mostly move together: a fold that is easy for one model is usually easy for the others as well. So part of the variation between folds is shared by all models. For this reason the standard deviation of a single model makes the difference between two models, evaluated on the same data, look more uncertain than it is. Q5(c) examines this difference directly.
+
+% =====================================================================
+\section{Error Analysis, Robustness, Uncertainty and Limitations}
+% =====================================================================
+
+\subsection{Classification error analysis (Q2e)}
+
+We analysed the errors of the selected Logistic Regression model on the validation partition by client segment (Table~\ref{tab:q2seg}) and through the twelve errors the model was most confident about (Table~\ref{tab:q2ex}). Only validation labels were used.
+
+\input{generated/tab_q2_seg.tex}
+
+\input{generated/tab_q2_examples.tex}
+
+\paragraph{Error patterns.}
+\begin{enumerate}
+  \item Clients without contact history are missed. For clients with no earlier contact the recall is \SegNotContRec, compared with \SegContRec{} for clients who were contacted before. \FnShareNotContacted\% of the missed clients had no previous contact, while \TpShareContacted\% of the found clients had one. The six most confident misses (Table~\ref{tab:q2ex}) were all never contacted before and all have a housing loan; \ExFnContactUnk{} of them have an unknown contact type and \ExFnBlueCollar{} are blue-collar workers. For these clients the strongest signal of the model, the result of the previous campaign, is missing.
+  \item Unknown contact type: no \texttt{yes} predictions. All \SegContactUnkYes{} subscribers among the \SegContactUnkN{} clients with \texttt{contact = unknown} are missed. The model gives this group a mean probability of only \SegContactUnkProba, in line with its low base rate.
+  \item Over-reliance on a previous success. Of the \SegSuccessN{} clients with \texttt{poutcome = success}, \SegSuccessYes{} subscribed, but the model predicts \texttt{yes} for nearly all of them (false-alarm rate \SegSuccessFar). They make up \FpShareSuccess\% of all false alarms and \ExFpSuccess{} of the six most confident false alarms (\ExFpRetired{} of these are retired clients).
+  \item The month acts as a proxy for the time period. The false-alarm rate is very high in March, September, October and December (\SegFarMar, \SegFarSep, \SegFarOct, \SegFarDec), and recall is low in May (\SegMayRec) and July (\SegJulRec). September, October and December rows lie mostly near the end of the time-ordered file (median relative row positions \MonthPosSep, \MonthPosOct{} and \MonthPosDec, compared with \MonthPosMay{} for May), which is the period with the highest yes-rate (Section~\ref{sec:split}). The model therefore seems to learn a period effect through \texttt{month}, which is the risk noted in the data audit.
+  \item An extreme value causes the most confident false alarm. Row \ExExtremeRow{} has \texttt{previous}~$=\ExExtremePrevious$, the extreme value noted in Q1(a). After scaling, this value is far outside the training range, so even the small positive coefficient of \texttt{previous} dominates the linear score, and the predicted probability is \WhatIfTwoSeventyFive. If only this value is changed to \PreviousSecond{} (the next largest value in the data) or to 1, the probability falls to \WhatIfFiftyEight{} and \WhatIfOne.
+\end{enumerate}
+
+\paragraph{Proposed improvements} (not applied and not tested on the test partition):
+\begin{itemize}
+  \item Models that capture interactions, such as the tree ensembles in Q4, could combine a previous success with other features instead of depending on it alone (patterns 1 and 3).
+  \item Clip skewed numeric features (\texttt{previous}, \texttt{campaign}, \texttt{balance}) at training-set quantiles or log-transform them, so that one extreme value cannot dominate a linear model (pattern 5).
+  \item Use \texttt{month} carefully: compare models with and without it in cross-validation, and use a time-based validation to see how well the model works on a later period (pattern 4).
+  \item Some errors cannot be fixed with the available features (pattern 2 and part of pattern 1); more information about clients without a contact history would be needed.
+  \item Set the decision threshold from the real costs of a missed subscriber and of an unnecessary call, instead of maximising Macro-F1.
+\end{itemize}
+
+\subsection{Regression residual analysis (Q3e)}
+\label{sec:q3residuals}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.85\linewidth]{q3_pred_vs_actual_residuals.png}
+  \caption{Ridge and Random Forest: validation predictions against actual prices (top), and residuals (actual $-$
+  predicted) against predictions (bottom).}
+  \label{fig:q3residuals}
+\end{figure}
+
+\input{generated/tab_q3_level.tex}
+
+\paragraph{Residual patterns.} The Ridge residuals are centred on zero and show no clear curved pattern (Figure~\ref{fig:q3residuals}), so the log-linear model captures the main relationship. Their spread grows overall with the predicted price: the standard deviation of the residuals goes from \RidgeSdLow{} US\$ in the fifth with the lowest predicted prices to \RidgeSdHigh{} US\$ in the fifth with the highest, while the mean relative error stays between \RidgeRelMin\% and \RidgeRelMax\% (Table~\ref{tab:q3level}). The errors therefore grow roughly in proportion to the price, which fits the choice of a log target.
+
+The Random Forest pulls its predictions towards the middle of the price range. It predicts too high for the cheapest houses (mean residual \RfResLow{} US\$) and too low for the most expensive ones (\RfResHigh{} US\$); Ridge does not show this pattern of opposite signs (mean residuals \RidgeResLow{} and \RidgeResHigh{} US\$). For the 10\% most expensive validation houses the mean residual is \TopResRf{} US\$ for the Random Forest and \TopResRidge{} US\$ for Ridge. The highest validation prediction is \MaxPredRf{} US\$ for the Random Forest and \MaxPredRidge{} US\$ for Ridge, while the most expensive training house sold for \MaxTrainPrice{} US\$. Predicting expensive houses too low is one reason for the larger error of the Random Forest.
+
+\input{generated/tab_q3_top5.tex}
+
+\paragraph{Largest residuals.} Of the five largest Ridge residuals (Table~\ref{tab:q3top5}), \TopFiveNonNormal{} come from sales that are not normal. The largest error is a sale between family members: a large, high-quality house in fair condition that sold for \TopOneActual{} US\$, while the model predicted \TopOnePred{} US\$. Of the others, \TopNPartial{} are partial sales of new houses, predicted too low by \TopPartialRes{} US\$, and \TopNAbnorml{} is an abnormal sale.
+
+\input{generated/tab_q3_sale.tex}
+
+Table~\ref{tab:q3sale} shows that this is a general pattern: the mean absolute residual is \SaleMaeNormal{} US\$ for normal sales, but \SaleMaePartial{} US\$ for partial sales (\SaleNPartial{} houses), \SaleMaeAbnorml{} US\$ for abnormal sales (\SaleNAbnorml) and \SaleMaeFamily{} US\$ for sales between family members (\SaleNFamily). The documentation describes these categories as sales of houses not finished at the last assessment, trades, foreclosures and short sales, and sales between family members. \texttt{Sale Condition} is already a feature, but the model still handles these sales poorly. If the goal is to estimate market values, these sales could be modelled separately or left out of training.
+
+\subsection{Robustness to missing feature values (Q5b)}
+\label{sec:q5robust}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\linewidth]{q5_robustness.png}
+  \caption{Validation Macro-F1 (left) and ROC-AUC (right) against the share of removed feature values (mean $\pm$
+  standard deviation over \QvNRepeats{} repetitions). All models get the same corrupted copies.}
+  \label{fig:q5robust}
+\end{figure}
+
+\input{generated/tab_q5_robust.tex}
+
+Every candidate loses Macro-F1 as more values are removed (Figure~\ref{fig:q5robust}, Table~\ref{tab:q5robust}). The standard deviation over the repetitions is at most \QvRobStdMax.
+
+\begin{itemize}
+  \item The ranking on clean data does not carry over. Gradient Boosting is the best on clean data (\QvGBRobZero). At 10\% removed values it is level with the Random Forest (\QvGBRobTen{} vs.\ \QvRFRobTen), and from 20\% onwards the Random Forest is clearly ahead (\QvRFRobTwenty{} vs.\ \QvGBRobTwenty). With 50\% removed values the Random Forest reaches \QvRFRobFifty{} and Gradient Boosting \QvGBRobFifty, and the Random Forest is the best model in all \QvRfBestRepsFifty{} repetitions at this level. Its ROC-AUC is also higher (\QvRFAucFifty{} vs.\ \QvGBAucFifty), so it ranks clients better, not only at the chosen threshold. Averaged over 10--50\%, the Random Forest loses the least ($\QvRFRobChange$), followed by the decision tree ($\QvDTRobChange$), Logistic Regression ($\QvLRRobChange$) and Gradient Boosting ($\QvGBRobChange$).
+  \item Naive Bayes collapses and predicts \texttt{yes} for most clients. Its Macro-F1 drops from \QvNBRobZero{} to \QvNBRobFifty{}, and the share of clients predicted as \texttt{yes} grows from \QvNBShareZero\% to \QvNBShareFifty\%. For the other models this share changes much less (Logistic Regression \QvLRShareZero\% to \QvLRShareFifty\%, decision tree \QvDTShareZero\% to \QvDTShareFifty\%).
+\end{itemize}
+
+\paragraph{Why Naive Bayes shifts towards \texttt{yes}.} For \QvNbUnseenFeatures{} the category \texttt{unknown} never appears in the training data, so a removed value becomes a category the model has not seen. Its probability then comes only from the smoothing: $P(\text{unseen} \mid c) = \alpha / (N_c + \alpha K)$, where $N_c$ is the number of training clients in class $c$ and $K$ is the number of categories. With $\alpha = \QvNbAlpha$ and \QvNbCountYes{} \texttt{yes} against \QvNbCountNo{} \texttt{no} training clients, an unseen value is \QvNbRatioMin--\QvNbRatioMax{} times more likely under \texttt{yes} than under \texttt{no} (computed from the fitted model). In other words, the smoothing that protects the model against unseen categories favours the smaller class.
+
+\subsection{Uncertainty of a model difference (Q5c)}
+\label{sec:q5boot}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.7\linewidth]{q5_bootstrap.png}
+  \caption{Paired bootstrap distribution of the difference in validation Macro-F1 (Gradient Boosting $-$ Random Forest),
+  with \QvBsR{} resamples of the \QvBsN{} validation clients. Solid red line: observed difference; dashed lines: 95\%
+  percentile interval; black line: zero difference.}
+  \label{fig:q5boot}
+\end{figure}
+
+On the clean validation partition Gradient Boosting is \QvBsDiff{} Macro-F1 ahead of the Random Forest. The paired bootstrap 95\% interval is [\QvBsLow, \QvBsHigh], and Gradient Boosting is better in \QvBsShare\% of the resamples (Figure~\ref{fig:q5boot}). Sampling unit: validation client; \QvBsR{} resamples.
+
+\paragraph{What the interval permits.} The interval does not contain 0. For clients from the same population as the validation partition, the advantage of Gradient Boosting is therefore unlikely to come from which clients happened to end up in the validation partition. The interval also limits the size of the advantage: at most about \QvBsHigh{} Macro-F1.
+
+\paragraph{What it does not permit.}
+\begin{itemize}
+  \item It treats both fitted models as fixed. Variation from training (a different training sample, a different random seed for the forest) is not included, so it is not an interval for ``Gradient Boosting vs.\ Random Forest'' as methods.
+  \item It does not show that Gradient Boosting is better on other data, such as another bank, a later period or incomplete records.
+  \item It only holds for Macro-F1 at the frozen thresholds, not for other metrics or thresholds.
+  \item A reliable difference is not necessarily an important one. Whether about \QvBsDiffRound{} Macro-F1 is worth a less robust model is a decision, which Q5(d) addresses.
+\end{itemize}
+
+\subsection{Limitations and threats to validity}
+\label{sec:limits}
+
+\begin{itemize}
+  \item External validity: the Bank data come from the telemarketing campaigns of a single Portuguese bank between May 2008 and November 2010, and the Ames data from house sales in a single city. The results may not hold for other banks, markets or later periods.
+  \item Time: the Bank rows are in time order, and the share of subscribers changes over the period (Section~\ref{sec:split}). The random stratified split puts all periods into training, validation and test, so the test results estimate performance for clients from the same period, not for a future campaign. The error analysis showed that \texttt{month} partly stands in for the period (Q2e). No time-based validation was done.
+  \item Target metric: all Bank models were tuned and selected for Macro-F1, with the threshold that maximises it. The real costs of a missed subscriber and of an unnecessary call are unknown; a threshold based on costs could lead to other models and thresholds.
+  \item Excluded information: \texttt{duration} was removed because it is only known after the call (Q1). The results are therefore lower than in studies that keep it, but they match the situation before a call.
+  \item Judgement in the selection: the interpretability and complexity ranks and the weights are judgements. The sensitivity analysis shows that the decision tree stays selected over a wide range of weights, but a decision-maker who gives predictive performance a very high weight would choose Gradient Boosting.
+  \item Robustness scenario: only values missing completely at random were simulated. In practice values are often missing in a systematic way (for example for one client group or one channel), which may affect the models differently. The models were not retrained on incomplete data.
+  \item Uncertainty estimates: the bootstrap intervals only cover the sampling of evaluation clients for fixed fitted models, not the variation from training data or random seeds. All models and resampling steps use a single seed, 42.
+  \item Reuse of data: the training folds were used for many grid searches, and some grids were widened after a first search (Section~\ref{sec:grids}); the validation partition was used for several comparisons in Q2--Q5. Both can make the reported estimates slightly optimistic. Each test partition was evaluated only after all choices were fixed, and the test results agree closely with the earlier estimates.
+  \item Timing: training and inference times were measured on one machine (Section~\ref{sec:grids}) and depend on the hardware; only their relative size was used. Because the cost criterion is computed from measured times, the win shares in the random-weight analysis change by a few percentage points from run to run; the selection does not change.
+\end{itemize}
+
+% =====================================================================
+\section{Final Model-Selection Rationale and Test-Set Evaluation}
+% =====================================================================
+\subsection{Classification: multi-criteria selection (Q5d)}
+\label{sec:q5mcda}
+
+\input{generated/tab_q5_mcda.tex}
+
+With the base weights the decision tree gets the highest total score (\QvDTTotal), followed by Logistic Regression (\QvLRTotal), Gradient Boosting (\QvGBTotal), the Random Forest (\QvRFTotal) and Naive Bayes (\QvNBTotal) (Table~\ref{tab:q5mcda}). Under the frozen rule the decision tree is the selected model. Gradient Boosting has the best predictive performance, but in cross-validation it is only \QvCvGapGbSel{} Macro-F1 ahead of the decision tree, and the decision tree scores higher on each of the other four criteria. With equal weights the decision tree also wins (\QvDTTotalEq).
+
+The min--max normalisation stretches each criterion over the full range from 0 to 1. A small raw difference can therefore turn into a large score difference: the CV gap of \QvCvGapGbSel{} between Gradient Boosting and the decision tree becomes 1.00 against \QvDTSPerformance, because the range is set by Naive Bayes, \QvCvGapNbGb{} below Gradient Boosting. In the same way, the judged criteria turn a difference of one rank into a fixed score step. The total score is therefore a structured summary of the trade-offs, not a measurement, and the sensitivity analysis below shows how much the choice depends on the weights.
+
+\input{generated/tab_q5_oat.tex}
+
+\input{generated/tab_q5_random.tex}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\linewidth]{q5_sensitivity.png}
+  \caption{Sensitivity of the total score. First five panels: total score of each candidate as the weight of one
+  criterion changes (dashed line: base weight). Last panel: share of the \QvNRandom{} random weight vectors that
+  each candidate wins.}
+  \label{fig:q5sens}
+\end{figure}
+
+\paragraph{Sensitivity.} When one weight is varied at a time (Table~\ref{tab:q5oat}, Figure~\ref{fig:q5sens}), the decision tree stays the winner for every weight from 0 to 0.6 of performance, robustness, interpretability and cost. \QvSwitchWinner{} wins only when the weight of \QvSwitchCrit{} reaches \QvSwitchFrom. Over the \QvNRandom{} random weight vectors (Table~\ref{tab:q5random}), the decision tree wins \QvDTRndShare\%, Logistic Regression \QvLRRndShare\%, Gradient Boosting \QvGBRndShare\% and the Random Forest \QvRFRndShare\%; Naive Bayes never wins. Gradient Boosting wins in weight vectors where performance dominates (mean weight \QvGBRndWPerformance), the Random Forest where robustness dominates (\QvRFRndWRobustness), and Logistic Regression mainly where implementation complexity gets a high weight (\QvLRRndWComplexity). The selection of the decision tree therefore holds over a wide range of weights. It switches to Gradient Boosting mainly when predictive performance gets most of the weight, and to Logistic Regression when simple implementation is the main concern.
+
+\subsection{Classification: test-set evaluation (Q5e)}
+\label{sec:q5test}
+
+Once the selection was frozen, the five candidates, each fitted on the training partition, were evaluated once on the Bank test partition (\QvTestN{} clients, \QvTestYes{} subscribers). $k$-NN (\QvKNNTest), AdaBoost (\QvAdaTest) and the majority-class baseline (\QvDummyTest) are reported for reference. No setting was changed after that.
+
+\input{generated/tab_q5_test.tex}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\linewidth]{q5_test_confusion.png}
+  \caption{Confusion matrices on the test partition (rows: true class; columns: predicted class): the five frozen candidates and, for reference, $k$-NN, AdaBoost and the majority-class baseline.}
+  \label{fig:q5conf}
+\end{figure}
+
+\begin{itemize}
+  \item Selected model: the decision tree reaches a test Macro-F1 of \QvDTTest{} (95\% interval
+        [\QvDTTestLow, \QvDTTestHigh]), an accuracy of \QvDTTestAcc{} and a ROC-AUC of \QvDTTestAuc. It finds
+        \QvDTTestTp{} of the \QvTestYes{} subscribers (recall \QvDTTestRecYes).
+  \item The estimates carry over: the test ranking of all five candidates is the same as the cross-validation ranking, and each test Macro-F1 is within \QvValTestMaxGap{} of its validation value (Table~\ref{tab:q5test}). Nothing suggests that the repeated use of the validation partition in Q2--Q5 led to an optimistic choice.
+  \item The price of the selection: Gradient Boosting is again the best predictor (\QvGBTest). The paired bootstrap interval of the difference decision tree $-$ Gradient Boosting is [$\QvTestDiffLow$, $\QvTestDiffHigh$] (observed $\QvTestDiff$) and lies fully below 0, so Gradient Boosting is also better on the test clients. In absolute numbers it finds \QvTpGapGbSel{} more subscribers (\QvGBTestTp{} vs.\ \QvDTTestTp). This cost was already expected from the cross-validation and validation results. Under the frozen rule the selection is not changed. If the bank values predictive performance above all other criteria, Gradient Boosting is the better choice, and the test results support it.
+  \item Accuracy: all five candidates have a test accuracy between \QvNBTestAcc{} and \QvLRTestAcc, close to the share of \texttt{no} clients. AdaBoost (\QvAdaTestAcc) and the majority-class baseline (\QvDummyTestAcc) have the highest accuracy, but they are behind the selected model in Macro-F1 (\QvAdaTest{} and \QvDummyTest). As in Q2, accuracy barely separates the models, while Macro-F1, PR-AUC and the recall of \texttt{yes} do.
+\end{itemize}
+
+
+\subsection{Regression: test-set evaluation (Q3)}
+
+Once all Q3 analyses were finished, the finalised Q3 candidates (Table~\ref{tab:q3cv}), each fitted on the training partition, were evaluated once on the Ames test partition (\AmesTestRows{} houses). The selected model (Ridge, log target, $\alpha=\RidgeAlpha$) had already been fixed by cross-validation, and no setting was changed after that.
+
+\input{generated/tab_q3_test.tex}
+
+The selected Ridge model reaches an MAE of \TestMaeRidge{} US\$, an RMSE of \TestRmseRidge{} US\$ and $R^2=\TestRtwoRidge$ (Table~\ref{tab:q3test}). Its test RMSE is close to both the CV estimate (\CvRmseRidgeLog{} US\$) and the validation RMSE (\ValRmseRidge{} US\$), so the error estimates of Q3 also hold for unseen houses. A typical error (MAE) is about \TestMaePct\% of the median test price (\AmesTestMedian{} US\$). The test RMSE orders the models in the same way as the CV RMSE: Ridge, Lasso, OLS, Random Forest. Ridge and Lasso are again only \TestGapLassoRidge{} US\$ apart, and the Random Forest is still clearly worse (\TestRmseRf{} US\$). $R^2$ is higher than on the validation partition (\ValRtwoRidge{} for Ridge) although the RMSE is similar. The reason is that $R^2$ compares the error with the variance of the prices, and this variance is larger in the test partition (RMSE of the mean baseline \TestRmseDummy{} vs.\ \ValRmseDummy{} US\$).
+
+% =====================================================================
+\section{LLM Usage Disclosure}
+% =====================================================================
+\paragraph{Tool.} Claude Code (Anthropic). Prompts were written in Turkish and English; the Turkish examples below are translated.
+
+\paragraph{Use.}
+\begin{itemize}
+  \item Coding: the notebooks, the modules in \texttt{src/} and the script that exports every reported number
+        to LaTeX (\texttt{src/make\_report\_tables.py}) were written with the assistant under my direction. I made the final decisions on the
+        experimental choices, had each step explained before it was run, ran it and checked its outputs.
+  \item Debugging and environment setup: error messages, package versions, LaTeX compilation and layout
+        problems.
+  \item Grammar: the assistant checked the grammar of the report text, which I wrote, and checked that every result in it is a macro generated by the code. It did not change the content.
+\end{itemize}
+
+\paragraph{Example prompts.}
+\begin{itemize}
+  \item ``Expand the grid and run it again.''
+  \item ``Can we tune this threshold with cross-validation instead?''
+  \item ``Write the notebook for Q5(b); run it only after I approve.''
+  \item ``Convert the hand-typed numbers in the report to macros.''
+  \item A pasted terminal error (\texttt{tlmgr: command not found}) with the question how to install the missing LaTeX packages.
+  \item ``At the end, check the grammar of my text.''
+\end{itemize}
+
+% =====================================================================
+\section{References and Reproducibility Appendix}
+\label{sec:appendix}
+% =====================================================================
+
+\subsection{References}
+{\renewcommand{\section}[2]{}% the subsection above is the heading
+\begin{thebibliography}{99}
+\bibitem{moro2011} S.~Moro, R.~Laureano and P.~Cortez.
+  Using data mining for bank direct marketing: An application of the CRISP-DM methodology.
+  In \emph{Proceedings of the European Simulation and Modelling Conference (ESM'2011)}, pp.~117--121,
+  Guimar\~aes, Portugal, 2011.
+\bibitem{uci_bank} UCI Machine Learning Repository: Bank Marketing.
+  \url{https://archive.ics.uci.edu/dataset/222/bank+marketing}.
+\bibitem{decock2011} D.~De~Cock. Ames, Iowa: Alternative to the Boston Housing Data as an End of Semester Regression
+  Project. \emph{Journal of Statistics Education}, 19(3), 2011. \url{https://jse.amstat.org/v19n3/decock.pdf}.
+\bibitem{sklearn} F.~Pedregosa et al. Scikit-learn: Machine learning in Python.
+  \emph{Journal of Machine Learning Research}, 12:2825--2830, 2011.
+\bibitem{hoerl1970} A.~E.~Hoerl and R.~W.~Kennard. Ridge regression: Biased estimation for nonorthogonal problems.
+  \emph{Technometrics}, 12(1):55--67, 1970.
+\bibitem{tibshirani1996} R.~Tibshirani. Regression shrinkage and selection via the lasso.
+  \emph{Journal of the Royal Statistical Society: Series B}, 58(1):267--288, 1996.
+\bibitem{freund1997} Y.~Freund and R.~E.~Schapire. A decision-theoretic generalization of on-line learning and an
+  application to boosting. \emph{Journal of Computer and System Sciences}, 55(1):119--139, 1997.
+\bibitem{breiman2001} L.~Breiman. Random forests. \emph{Machine Learning}, 45(1):5--32, 2001.
+\bibitem{friedman2001} J.~H.~Friedman. Greedy function approximation: A gradient boosting machine.
+  \emph{Annals of Statistics}, 29(5):1189--1232, 2001.
+\end{thebibliography}}
+
+\subsection{Reproducibility}
+\paragraph{Commands.}
+\begin{verbatim}
+python3 -m venv .venv
+.venv/bin/pip install -r requirements.txt
+for nb in notebooks/*.ipynb; do
+  .venv/bin/jupyter nbconvert --to notebook --execute --inplace "$nb"
+done
+.venv/bin/python src/make_report_tables.py
+cd report && latexmk main.tex
+\end{verbatim}
+
+\paragraph{Links.}
+\begin{itemize}
+  \item Code repository: \url{https://github.com/ermanaknc/takeHome463}
+  \item Bank Marketing data: \url{https://archive.ics.uci.edu/static/public/222/bank+marketing.zip}
+        (dataset page: \url{https://archive.ics.uci.edu/dataset/222/bank+marketing})
+  \item Ames Housing data: \url{https://jse.amstat.org/v19n3/decock/AmesHousing.txt};
+        documentation: \url{https://jse.amstat.org/v19n3/decock/DataDocumentation.txt}
+\end{itemize}
+
+\paragraph{Configurations.}
+\begin{itemize}
+  \item \texttt{requirements.txt}: package versions.
+  \item \texttt{outputs/splits.json}, \texttt{outputs/splits\_ames.json}: row indices of the fixed partitions.
+  \item Selected hyperparameters and decision thresholds: \texttt{outputs/q2\_selected\_params.json},
+        \texttt{outputs/q3\_selected\_params.json}, \texttt{outputs/q4\_selected\_params.json}.
+  \item \texttt{outputs/q5\_selection.json}: weights and selected model of Q5(d);
+        \texttt{src/candidates.py}: the frozen models of Q5.
+  \item Random seed 42 for all models and resampling steps (seeds $0,\dots,99$ only for the split comparison in Q1(b)).
+\end{itemize}
+
+\end{document}

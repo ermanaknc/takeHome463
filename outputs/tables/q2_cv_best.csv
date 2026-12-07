@@ -1,0 +1,8 @@
+model,threshold,best_params,chosen_threshold,macro_f1_mean,macro_f1_std,roc_auc_mean,roc_auc_std,accuracy_mean
+Dummy,default,-,0.5,0.4689,0.0,0.5,0.0,0.883
+Logistic Regression,default,"C=100, class_weight=None",0.5,0.6149,0.0076,0.7646,0.0061,0.8928
+Logistic Regression,tuned,"C=100, class_weight=None",0.211,0.6865,0.0067,0.7646,0.0061,0.878
+Naive Bayes,default,"alpha=0.01, n_bins=5",0.5,0.6531,0.0058,0.7516,0.004,0.8638
+Naive Bayes,tuned,"alpha=10, n_bins=5",0.434,0.653,0.0062,0.7511,0.004,0.8614
+k-NN,default,"n_neighbors=3, weights=uniform",0.5,0.6219,0.0071,0.6631,0.0092,0.8785
+k-NN,tuned,"n_neighbors=101, weights=distance",0.182,0.6748,0.0087,0.7651,0.0043,0.8616

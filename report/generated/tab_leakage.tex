@@ -1,0 +1,15 @@
+\begin{table}[H]
+\centering
+\small
+\caption{Leakage demonstration: Logistic Regression with stratified 5-fold CV on the training partition (mean $\pm$ std over folds). $\Delta$ = difference from the valid reference.}
+\label{tab:leakage}
+\begin{tabular}{l c c r c r}
+\toprule
+Procedure & Label & ROC-AUC & $\Delta$ & Macro-F1 & $\Delta$ \\
+\midrule
+Correct pipeline (reference) & valid & 0.765 $\pm$ 0.006 & 0.000 & 0.614 $\pm$ 0.007 & 0.000 \\
+preprocessing fitted on all rows & invalid & 0.765 $\pm$ 0.006 & 0.000 & 0.614 $\pm$ 0.007 & 0.000 \\
+duration included & invalid & 0.909 $\pm$ 0.005 & +0.144 & 0.703 $\pm$ 0.009 & +0.089 \\
+\bottomrule
+\end{tabular}
+\end{table}

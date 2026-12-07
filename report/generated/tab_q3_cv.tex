@@ -1,0 +1,21 @@
+\begin{table}[H]
+\centering
+\scriptsize\setlength{\tabcolsep}{3pt}
+\caption{Ames: 5-fold CV on the training partition (mean $\pm$ std over folds), errors in US dollars. For each model the best setting with each target is shown; \checkmark\ marks the target selected for that model.}
+\label{tab:q3cv}
+\begin{tabular}{l l l r r r c}
+\toprule
+Model & Target & Best setting & CV RMSE (US\$) & CV MAE (US\$) & CV $R^2$ & Sel. \\
+\midrule
+Dummy (mean) & price & - & 78{,}155 $\pm$ 3{,}160 & 57{,}820 & -0.003 & \checkmark \\
+OLS & price & - & 23{,}848 $\pm$ 1{,}671 & 16{,}075 & 0.905 &  \\
+OLS & log & - & 21{,}084 $\pm$ 959 & 14{,}248 & 0.926 & \checkmark \\
+Ridge & price & alpha=10 & 21{,}793 $\pm$ 595 & 15{,}009 & 0.922 &  \\
+Ridge & log & alpha=31.6 & 19{,}476 $\pm$ 936 & 13{,}449 & 0.937 & \checkmark \\
+Lasso & price & alpha=31.6 & 21{,}715 $\pm$ 563 & 14{,}942 & 0.922 &  \\
+Lasso & log & alpha=0.0001 & 19{,}556 $\pm$ 730 & 13{,}458 & 0.937 & \checkmark \\
+Random Forest & price & max\_depth=None, max\_features=0.33 & 23{,}139 $\pm$ 966 & 15{,}244 & 0.912 & \checkmark \\
+Random Forest & log & max\_depth=20, max\_features=0.33 & 23{,}677 $\pm$ 1{,}248 & 15{,}238 & 0.908 &  \\
+\bottomrule
+\end{tabular}
+\end{table}

@@ -1,0 +1,11 @@
+sample_size,method,test_rows,mean_dev_pp,max_dev_pp,min_yes_in_test,max_yes_in_test,runs_with_zero_yes
+200,random,30,4.87,18.0,0,9,4
+200,stratified,30,0.93,1.667,2,5,0
+500,random,75,2.769,10.6,4,18,0
+500,stratified,75,0.331,0.667,6,12,0
+2000,random,300,1.411,4.167,21,50,0
+2000,stratified,300,0.092,0.167,30,40,0
+10000,random,1500,0.517,1.66,143,200,0
+10000,stratified,1500,0.016,0.033,161,184,0
+45211,random,6782,0.306,1.171,714,858,0
+45211,stratified,6782,0.006,0.006,793,793,0

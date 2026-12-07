@@ -1,0 +1,29 @@
+{
+  "Dummy (mean)": {
+    "target": "price",
+    "params": {}
+  },
+  "OLS": {
+    "target": "log",
+    "params": {}
+  },
+  "Ridge": {
+    "target": "log",
+    "params": {
+      "model__alpha": 31.622776601683793
+    }
+  },
+  "Lasso": {
+    "target": "log",
+    "params": {
+      "model__alpha": 0.0001
+    }
+  },
+  "Random Forest": {
+    "target": "price",
+    "params": {
+      "model__max_depth": null,
+      "model__max_features": 0.33
+    }
+  }
+}

@@ -1,0 +1,5 @@
+outcome,n,mean_proba,median_age,median_balance,median_campaign,share_previously_contacted,share_poutcome_success,share_contact_unknown,share_housing_loan,share_month_may
+TP,334,0.499,37.0,898.0,1.0,0.59,0.437,0.0,0.165,0.06
+FN,459,0.105,37.0,558.0,2.0,0.163,0.0,0.159,0.514,0.231
+FP,378,0.384,37.0,807.0,1.0,0.487,0.225,0.0,0.183,0.119
+TN,5611,0.078,39.0,404.0,2.0,0.141,0.0,0.334,0.613,0.34

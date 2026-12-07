@@ -1,0 +1,24 @@
+\begin{table}[H]
+\centering
+\scriptsize\setlength{\tabcolsep}{3pt}
+\caption{The six missed clients (FN) with the lowest predicted probability of \texttt{yes} and the six false alarms (FP) with the highest (Logistic Regression, validation partition).}
+\label{tab:q2ex}
+\begin{tabular}{l r r r l r l l l r r r l}
+\toprule
+Error & Row & Prob. & Age & Job & Balance & Housing & Contact & Month & Camp. & pdays & prev. & poutcome \\
+\midrule
+FN & 17873 & 0.006 & 46 & housemaid & 271 & yes & cellular & jul & 29 & -1 & 0 & unknown \\
+FN & 12652 & 0.017 & 44 & blue-collar & 1{,}697 & yes & unknown & jul & 2 & -1 & 0 & unknown \\
+FN & 5283 & 0.018 & 30 & blue-collar & 278 & yes & unknown & may & 1 & -1 & 0 & unknown \\
+FN & 8744 & 0.018 & 30 & admin. & 377 & yes & unknown & jun & 15 & -1 & 0 & unknown \\
+FN & 3840 & 0.020 & 24 & blue-collar & 656 & yes & unknown & may & 1 & -1 & 0 & unknown \\
+FN & 1767 & 0.021 & 32 & blue-collar & -1 & yes & unknown & may & 1 & -1 & 0 & unknown \\
+FP & 29182 & 0.960 & 40 & management & 543 & yes & cellular & feb & 2 & 262 & 275 & other \\
+FP & 43276 & 0.892 & 75 & retired & 1{,}765 & no & telephone & mar & 2 & 181 & 2 & success \\
+FP & 45047 & 0.891 & 69 & retired & 4{,}189 & no & cellular & oct & 4 & 96 & 2 & success \\
+FP & 41851 & 0.882 & 72 & retired & 2{,}850 & no & cellular & oct & 2 & 241 & 1 & success \\
+FP & 41495 & 0.869 & 28 & management & 1{,}633 & no & cellular & sep & 1 & 95 & 1 & success \\
+FP & 40368 & 0.859 & 73 & retired & 448 & no & cellular & jun & 1 & 90 & 1 & success \\
+\bottomrule
+\end{tabular}
+\end{table}

@@ -1,0 +1,8 @@
+column,distinct_values_train,builtin_importance,builtin_rank,permutation_drop
+random_noise,31647,0.0482,6,-0.0017
+balance,6277,0.0539,4,-0.0028
+age,77,0.0923,3,0.0213
+day,31,0.0486,5,0.0014
+campaign,47,0.0193,17,-0.0002
+housing_yes,2,0.0292,10,0.0
+poutcome_success,2,0.2018,1,0.0278

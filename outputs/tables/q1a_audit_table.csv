@@ -1,0 +1,18 @@
+column,type,n_unique,empty_cells,unknown_count,min,max,flags
+age,numeric,77,0,0,18,95,IQR outliers 1.1%
+job,categorical,12,0,288,,,'unknown' 0.6%
+marital,categorical,3,0,0,,,
+education,categorical,4,0,1857,,,'unknown' 4.1%
+default,binary,2,0,0,,,near-constant (98.2% one value)
+balance,numeric,7168,0,0,-8019,102127,IQR outliers 10.5%
+housing,binary,2,0,0,,,
+loan,binary,2,0,0,,,
+contact,categorical,3,0,13020,,,'unknown' 28.8%
+day,numeric,31,0,0,1,31,
+month,categorical,12,0,0,,,
+duration,numeric,1573,0,0,0,4918,IQR outliers 7.2%
+campaign,numeric,48,0,0,1,63,IQR outliers 6.8%
+pdays,numeric,559,0,0,-1,871,"81.7% one value (IQR = 0, IQR rule not meaningful)"
+previous,numeric,41,0,0,0,275,"81.7% one value (IQR = 0, IQR rule not meaningful)"
+poutcome,categorical,4,0,36959,,,'unknown' 81.7%
+y,target,2,0,0,,,

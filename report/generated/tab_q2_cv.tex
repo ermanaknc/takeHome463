@@ -1,0 +1,19 @@
+\begin{table}[H]
+\centering
+\footnotesize\setlength{\tabcolsep}{4pt}
+\caption{Hyperparameter selection with stratified 5-fold CV on the training partition (mean $\pm$ std over folds). Each model's grid was searched once with the default threshold 0.5 and once with a threshold tuned for Macro-F1 by inner 5-fold CV.}
+\label{tab:q2cv}
+\begin{tabular}{l l l r c c}
+\toprule
+Model & Threshold & Selected hyperparameters & Thr. & CV Macro-F1 & CV ROC-AUC \\
+\midrule
+Dummy & 0.5 & - & -- & 0.469 $\pm$ 0.000 & 0.500 $\pm$ 0.000 \\
+Logistic Regression & 0.5 & C=100, class\_weight=None & 0.50 & 0.615 $\pm$ 0.008 & 0.765 $\pm$ 0.006 \\
+ & tuned & C=100, class\_weight=None & 0.21 & 0.686 $\pm$ 0.007 & 0.765 $\pm$ 0.006 \\
+Naive Bayes & 0.5 & alpha=0.01, n\_bins=5 & 0.50 & 0.653 $\pm$ 0.006 & 0.752 $\pm$ 0.004 \\
+ & tuned & alpha=10, n\_bins=5 & 0.43 & 0.653 $\pm$ 0.006 & 0.751 $\pm$ 0.004 \\
+k-NN & 0.5 & n\_neighbors=3, weights=uniform & 0.50 & 0.622 $\pm$ 0.007 & 0.663 $\pm$ 0.009 \\
+ & tuned & n\_neighbors=101, weights=distance & 0.18 & 0.675 $\pm$ 0.009 & 0.765 $\pm$ 0.004 \\
+\bottomrule
+\end{tabular}
+\end{table}

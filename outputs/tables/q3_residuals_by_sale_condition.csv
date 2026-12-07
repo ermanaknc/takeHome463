@@ -1,0 +1,7 @@
+cond,n,mean_residual,mean_abs_residual
+Normal,366,-40.0,11062.0
+Partial,36,8110.0,22121.0
+Abnorml,23,6504.0,16753.0
+Family,11,-6908.0,29048.0
+Alloca,2,21486.0,21486.0
+AdjLand,1,6453.0,6453.0

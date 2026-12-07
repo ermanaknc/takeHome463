@@ -1,0 +1,36 @@
+,corr_with_price
+Overall Qual,0.802
+Gr Liv Area,0.71
+Total Bsmt SF,0.662
+Garage Area,0.655
+Garage Cars,0.655
+1st Flr SF,0.649
+Year Built,0.574
+Year Remod/Add,0.544
+Full Bath,0.539
+Garage Yr Blt,0.538
+Mas Vnr Area,0.52
+TotRms AbvGrd,0.479
+Fireplaces,0.472
+BsmtFin SF 1,0.455
+Lot Frontage,0.353
+Wood Deck SF,0.339
+Open Porch SF,0.302
+Half Bath,0.289
+Bsmt Full Bath,0.287
+Lot Area,0.267
+2nd Flr SF,0.24
+Bsmt Unf SF,0.173
+Kitchen AbvGr,-0.133
+Enclosed Porch,-0.125
+Overall Cond,-0.111
+Bedroom AbvGr,0.109
+Screen Porch,0.084
+Mo Sold,0.058
+Low Qual Fin SF,-0.051
+Yr Sold,-0.042
+Bsmt Half Bath,-0.04
+Pool Area,0.031
+3Ssn Porch,0.027
+Misc Val,-0.024
+BsmtFin SF 2,0.008

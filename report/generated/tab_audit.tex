@@ -1,0 +1,29 @@
+\begin{table}[H]
+\centering
+\scriptsize\setlength{\tabcolsep}{4pt}
+\caption{Audit of the Bank Marketing dataset (all 45{,}211 rows). No column has empty cells.}
+\label{tab:audit}
+\begin{tabular}{l l r r r p{3.7cm} p{3.3cm}}
+\toprule
+Column & Type & Unique & Unknown (\%) & Range & Issue found (Q1a) & Handling (Q1c) \\
+\midrule
+\texttt{age} & numeric & 77 & 0 & 18--95 & values above 70 flagged by the IQR rule, but realistic & kept; median imputation, scaling \\
+\texttt{job} & categorical & 12 & 0.6 & -- & missing values hidden as `unknown' & `unknown' kept as its own category; one-hot \\
+\texttt{marital} & categorical & 3 & 0 & -- & -- & one-hot \\
+\texttt{education} & categorical & 4 & 4.1 & -- & missing values hidden as `unknown' & `unknown' kept as its own category; one-hot \\
+\texttt{default} & binary & 2 & 0 & -- & almost constant (98.2\% `no') & kept; one-hot \\
+\texttt{balance} & numeric & 7{,}168 & 0 & -8{,}019--102{,}127 & negative values, strongly right-skewed & kept; median imputation, scaling \\
+\texttt{housing} & binary & 2 & 0 & -- & -- & one-hot \\
+\texttt{loan} & binary & 2 & 0 & -- & -- & one-hot \\
+\texttt{contact} & categorical & 3 & 28.8 & -- & missing values hidden as `unknown' & `unknown' kept as its own category; one-hot \\
+\texttt{day} & numeric & 31 & 0 & 1--31 & a calendar position, not an amount & kept as numeric \\
+\texttt{month} & categorical & 12 & 0 & -- & rows in time order, no year column & one-hot \\
+\texttt{duration} & numeric & 1{,}573 & 0 & 0--4{,}918 & known only after the call (target leakage) & removed \\
+\texttt{campaign} & numeric & 48 & 0 & 1--63 & right-skewed, extreme values & kept; median imputation, scaling \\
+\texttt{pdays} & numeric & 559 & 0 & -1--871 & sentinel $-1$ = no earlier contact & 0/1 flag + training median of the real values \\
+\texttt{previous} & numeric & 41 & 0 & 0--275 & extreme value 275 (second largest 58) & kept; median imputation, scaling \\
+\texttt{poutcome} & categorical & 4 & 81.7 & -- & `unknown' mostly means `no earlier contact' & `unknown' kept as its own category; one-hot \\
+\texttt{y} & target & 2 & 0 & -- & imbalanced (88.3\% / 11.7\%) & stratified split; Macro-F1 \\
+\bottomrule
+\end{tabular}
+\end{table}

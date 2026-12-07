@@ -1,0 +1,20 @@
+\begin{table}[H]
+\centering
+\small
+\caption{Coefficients of the three highly correlated pairs at the selected $\alpha$ (log target), and the largest $\alpha$ on the Lasso path at which each coefficient is still not zero.}
+\label{tab:q3pairs}
+\begin{tabular}{l r r r r}
+\toprule
+Feature & OLS & Ridge & Lasso & Lasso: last $\alpha$ with $\beta \neq 0$ \\
+\midrule
+Garage Cars & 0.0166 & 0.0134 & 0.0177 & 0.17 \\
+Garage Area & 0.0120 & 0.0114 & 0.0105 & 0.127 \\
+\midrule
+Year Built & 0.0545 & 0.0445 & 0.0531 & 0.127 \\
+Garage Yr Blt & 0.0079 & 0.0100 & 0.0079 & 0.0119 \\
+\midrule
+Gr Liv Area & 0.0776 & 0.0732 & 0.0323 & 0.17 \\
+TotRms AbvGrd & 0.0055 & 0.0078 & 0.0038 & 0.002 \\
+\bottomrule
+\end{tabular}
+\end{table}

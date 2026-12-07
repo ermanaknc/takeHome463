@@ -1,0 +1,9 @@
+model,q5_candidate,cv_macro_f1,val_macro_f1,test_macro_f1,test_accuracy,test_roc_auc,test_pr_auc,test_rank
+Logistic Regression,True,0.6865,0.6872,0.6815,0.8758,0.7586,0.3811,4
+Naive Bayes,True,0.653,0.6433,0.6414,0.8528,0.7482,0.3515,5
+Decision Tree,True,0.7016,0.6892,0.6895,0.8742,0.7638,0.3862,3
+Random Forest,True,0.7045,0.6956,0.6989,0.8717,0.786,0.426,2
+Gradient Boosting,True,0.7091,0.7079,0.7036,0.8751,0.7971,0.4376,1
+k-NN,False,0.6748,0.6793,0.6625,0.8567,0.7669,0.367,
+AdaBoost,False,0.6917,0.6818,0.6804,0.8819,0.779,0.4007,
+Dummy,False,0.4689,0.469,0.469,0.8831,0.5,0.1169,

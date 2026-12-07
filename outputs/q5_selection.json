@@ -1,0 +1,11 @@
+{
+  "selected_model": "Decision Tree",
+  "rule": "highest total score under the base weights",
+  "base_weights": {
+    "performance": 0.4,
+    "robustness": 0.2,
+    "interpretability": 0.2,
+    "cost": 0.1,
+    "complexity": 0.1
+  }
+}
